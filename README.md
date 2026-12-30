@@ -90,7 +90,7 @@ and fast right answers give more points. At the end there is a podium. The round
 | Folder | `local/icpro` |
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as your Moodle version needs it |
-| Databases | PostgreSQL and MariaDB (tested) |
+| Databases | PostgreSQL, MariaDB and MySQL (tested) |
 | Release | 1.0.0 |
 | Needs | The H5P activity that comes with Moodle |
 | Optional | [`availability_icpro`](https://github.com/Fliega/moodle-availability_icpro) for Restrict access |
@@ -101,7 +101,7 @@ Version 1.0.0:
 
 | What | How much |
 | --- | --- |
-| Unit tests | 111 tests with 464 checks, on Moodle 4.5 and 5.3, each with PostgreSQL and MariaDB |
+| Unit tests | 111 tests with 464 checks, on Moodle 4.5 and 5.3, each with PostgreSQL, MariaDB and MySQL 8.4 |
 | Browser tests | 9 scenarios with 163 steps in Chrome, on Moodle 4.5 and 5.3, with accessibility checks (WCAG 2.2 AA) |
 | Full course | 300 learners. 285 exams of 40 questions handed in, 80 ms on average, 127 ms at most |
 | Outage tests | No network, a server that does not answer, error 503, a lost answer and an ended login: nothing lost, nothing stored twice |

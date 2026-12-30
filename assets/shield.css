@@ -1,4 +1,10 @@
-/* The browser does not know the result, so nothing may look like one. */
+/**
+ * The browser does not know the result, so nothing may look like one.
+ *
+ * @package    local_icpro
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 
 .questionset-results,
 .h5p-question .h5p-question-scorebar,
