@@ -2,7 +2,7 @@
 
 ## Name
 
-Interactive Content Pro for H5P: exams, grading and live quizzes
+Interactive Content Pro for H5P: exams, grades, live quizzes
 
 ## Short summary
 
