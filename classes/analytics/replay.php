@@ -16,10 +16,12 @@
 
 namespace local_icpro\analytics;
 
+use local_icpro\local\config;
 use local_icpro\local\groups;
 use local_icpro\local\lockdown;
-use local_icpro\local\remediation;
 use local_icpro\local\session;
+use local_icpro\shield\content_tree;
+use local_icpro\shield\type\question;
 
 /**
  * What happened in an attempt, step by step.
@@ -60,7 +62,7 @@ class replay {
      *
      * @param \cm_info $cm
      * @param int $id
-     * @return array With session and steps; each step with at (seconds from the start), kind, icon, text and detail.
+     * @return array With session, answers and steps; each step with at (seconds from the start), kind, text and detail.
      */
     public static function steps(\cm_info $cm, int $id): array {
         global $DB;
@@ -68,20 +70,27 @@ class replay {
         if (!groups::may_see($cm, (int) $session->userid)) {
             throw new \moodle_exception('error_answer', 'local_icpro');
         }
-        $parts = remediation::parts($cm->id);
+        $questions = self::questions($session);
         $steps = [];
         foreach ($DB->get_records('local_icpro_telemetry', ['sessionid' => $id], 'timecreated, id') as $row) {
+            [$question, $prompt] = $questions[(string) $row->subcontent] ?? [null, ''];
             $detail = (string) $row->response;
             if ($row->verb === 'seeked') {
                 $detail = heatmap_engine::clock((int) $row->response) . ' - ' . heatmap_engine::clock((int) $row->mediatime);
             } else if ($row->mediatime !== null) {
                 $detail = heatmap_engine::clock((int) $row->mediatime);
             }
+            if ($row->verb === 'answered' && $question) {
+                // Protected activities get no marks from the browser, so they are calculated here.
+                [$row->rawscore, $row->maxscore] = $row->maxscore === null
+                    ? $question->grade($detail) : [$row->rawscore, $row->maxscore];
+                $detail = $question->readable($detail);
+            }
             $steps[] = [
                 'at' => max(0, $row->timecreated - $session->timecreated),
                 'kind' => 'learning',
                 'text' => get_string('verb_' . $row->verb, 'local_icpro'),
-                'part' => $row->subcontent ? ($parts[$row->subcontent] ?? '') : '',
+                'part' => $prompt,
                 'detail' => str_replace('[,]', '; ', $detail),
                 'score' => (float) $row->maxscore
                     ? self::points($row->rawscore) . ' / ' . self::points($row->maxscore)
@@ -104,7 +113,53 @@ class replay {
             $steps[$index]['clock'] = heatmap_engine::clock((int) $step['at']);
             $steps[$index]['index'] = $index;
         }
-        return ['session' => $session, 'steps' => $steps];
+        return ['session' => $session, 'steps' => $steps, 'answers' => self::answers($session)];
+    }
+
+    /**
+     * Questions of a session with the numbers this learner had.
+     *
+     * @param \stdClass $session
+     * @return array[] Question or null and its short text, by sub-content id.
+     */
+    private static function questions(\stdClass $session): array {
+        $list = [];
+        $config = config::get((int) $session->cmid);
+        try {
+            foreach (array_keys((array) $session->items) as $number) {
+                $content = session::content($config, $session, $number);
+                foreach (content_tree::nodes($content->params, $content->library) as $node) {
+                    $question = question::create($node->library, $node->params);
+                    $text = $question ? $question->prompt() : question::text($node->title);
+                    $list[$node->id] = [$question, $node->id === '' && !$question ? '' : shorten_text($text, 90)];
+                }
+            }
+        } catch (\moodle_exception $e) {
+            // The package of an old attempt can be gone. The steps are still worth reading.
+            return $list;
+        }
+        return $list;
+    }
+
+    /**
+     * What was handed in at the end, question by question.
+     *
+     * @param \stdClass $session
+     * @return array[] With number, prompt, answer, solutions, points and right.
+     */
+    private static function answers(\stdClass $session): array {
+        $rows = [];
+        foreach (json_decode((string) $session->result) ?: [] as $index => $item) {
+            $rows[] = [
+                'number' => $index + 1,
+                'prompt' => (string) $item->prompt,
+                'answer' => str_replace('[,]', '; ', (string) $item->readable),
+                'solutions' => implode('; ', array_filter((array) $item->solutions, 'is_scalar')),
+                'points' => $item->max ? self::points($item->raw) . ' / ' . self::points($item->max) : '',
+                'right' => $item->max && $item->raw >= $item->max,
+            ];
+        }
+        return $rows;
     }
 
     /**

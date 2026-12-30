@@ -22,12 +22,38 @@
     Example context (json):
     {"name": "Ada Example", "started": "3 March, 10:00", "back": "#", "hassteps": true, "last": 1, "length": "0:42", "steps": [
     {"index": 0, "at": 0, "clock": "0:00", "kind": "learning", "text": "Opened", "part": "", "detail": "", "score": ""},
-    {"index": 1, "at": 42, "clock": "0:42", "kind": "incident", "text": "Left the window", "part": "", "detail": "8 secs", "score": ""}]}
+    {"index": 1, "at": 42, "clock": "0:42", "kind": "incident", "text": "Left the window", "part": "", "detail": "8 secs", "score": ""}],
+    "hasanswers": true, "answers": [{"number": 1, "prompt": "Which gas?", "answer": "Oxygen", "solutions": "Oxygen", "points": "1 / 1", "right": true}]}
 }}
 <div class="icpro-replay" data-region="icpro-replay">
     <p><a href="{{back}}">{{#str}}back_attempts, local_icpro{{/str}}</a></p>
     <h3>{{name}}</h3>
     <p class="icpro-note">{{started}}</p>
+    {{#hasanswers}}
+    <details class="icpro-answers">
+        <summary>{{#str}}replay_answers, local_icpro{{/str}}</summary>
+        <div class="table-responsive">
+            <table class="table table-sm">
+                <thead><tr>
+                    <th scope="col">{{#str}}question{{/str}}</th>
+                    <th scope="col">{{#str}}answer{{/str}}</th>
+                    <th scope="col">{{#str}}replay_solution, local_icpro{{/str}}</th>
+                    <th scope="col">{{#str}}replay_points, local_icpro{{/str}}</th>
+                </tr></thead>
+                <tbody>
+                    {{#answers}}
+                    <tr{{#right}} class="icpro-right"{{/right}}>
+                        <th scope="row">{{number}}. {{prompt}}</th>
+                        <td>{{answer}}</td>
+                        <td>{{solutions}}</td>
+                        <td>{{points}}</td>
+                    </tr>
+                    {{/answers}}
+                </tbody>
+            </table>
+        </div>
+    </details>
+    {{/hasanswers}}
     {{^hassteps}}<p>{{#str}}replay_none, local_icpro{{/str}}</p>{{/hassteps}}
     {{#hassteps}}
     <div class="icpro-replay-bar">

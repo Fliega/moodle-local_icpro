@@ -36,7 +36,7 @@ $page = max(0, optional_param('page', 0, PARAM_INT));
 $cm = navigation::module_page($id, 'analytics', $sessionid ? ['session' => $sessionid] : []);
 
 if ($sessionid) {
-    ['session' => $session, 'steps' => $steps] = replay::steps($cm, $sessionid);
+    ['session' => $session, 'steps' => $steps, 'answers' => $answers] = replay::steps($cm, $sessionid);
     $person = core_user::get_user($session->userid, '*', MUST_EXIST);
     $last = end($steps);
     $PAGE->requires->js_call_amd('local_icpro/replay', 'init');
@@ -47,6 +47,8 @@ if ($sessionid) {
         'back' => (new moodle_url('/local/icpro/analytics.php', ['id' => $cm->id]))->out(false),
         'steps' => $steps,
         'hassteps' => (bool) $steps,
+        'answers' => $answers,
+        'hasanswers' => (bool) $answers,
         'last' => max(0, count($steps) - 1),
         'length' => heatmap_engine::clock($last ? (int) $last['at'] : 0),
     ]);

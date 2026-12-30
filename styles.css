@@ -424,6 +424,18 @@
     list-style: none;
 }
 
+.icpro-answers {
+    margin-bottom: 1rem;
+}
+
+.icpro-answers th[scope="row"] {
+    font-weight: normal;
+}
+
+.icpro-answers .icpro-right td:last-child {
+    font-weight: 600;
+}
+
 .icpro-event {
     position: relative;
     display: grid;

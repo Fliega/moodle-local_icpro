@@ -32,6 +32,7 @@ const STATES = ['ended', 'played', 'paused'];
 let settings = null;
 let events = [];
 let timer = null;
+const leaving = [];
 
 /**
  * Send the collected events.
@@ -47,6 +48,27 @@ export const flush = async() => {
     const list = events;
     events = [];
     await send(settings.userid, 'local_icpro_record_events', {cmid: settings.cmid, token: settings.token, events: list});
+};
+
+/**
+ * Send the collected events while the page goes away. An ordinary request would be cut off.
+ */
+const flushAtEnd = () => {
+    if (!events.length) {
+        return;
+    }
+    const now = Date.now();
+    const list = events.map((event) => ({...event, age: Math.round((now - event.at) / 1000)}));
+    const methodname = 'local_icpro_record_events';
+    const args = {cmid: settings.cmid, token: settings.token, events: JSON.stringify(list), checksum: ''};
+    const body = new Blob([JSON.stringify([{index: 0, methodname, args}])], {type: 'application/json'});
+    const url = `${M.cfg.wwwroot}/lib/ajax/service.php?sesskey=${M.cfg.sesskey}&info=${methodname}`;
+    if (navigator.onLine && navigator.sendBeacon(url, body)) {
+        events = [];
+    } else {
+        // The outbox keeps them for the next visit.
+        flush();
+    }
 };
 
 /**
@@ -131,6 +153,12 @@ const watchVideo = (video, id) => {
             reportSeen();
         }
     });
+    leaving.push((gone) => {
+        if (gone && playing && settings.telemetry) {
+            add('paused', {subcontent: id || undefined, time: Math.floor(position())});
+        }
+        reportSeen();
+    });
     let ticks = 0;
     setInterval(() => {
         const now = position();
@@ -192,8 +220,13 @@ export const init = (config) => {
     settings = config;
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) {
-            flush();
+            leaving.forEach((report) => report(false));
+            flushAtEnd();
         }
+    });
+    window.addEventListener('pagehide', () => {
+        leaving.forEach((report) => report(true));
+        flushAtEnd();
     });
     if (settings.telemetry) {
         add('opened');
