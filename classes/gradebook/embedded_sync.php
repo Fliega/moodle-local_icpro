@@ -30,6 +30,9 @@ class embedded_sync {
     /** @var string Table with the best results. */
     private const TABLE = 'local_icpro_embedded';
 
+    /** @var int Number of the grade item in a lesson, which has grades of its own under 0. Moodle needs no name from 1000 on. */
+    private const LESSONITEM = 1900;
+
     /** @var array Tables and columns with the texts, and the column that points to the activity. */
     private const TEXTS = [
         'page' => [['page', ['intro', 'content'], 'id']],
@@ -67,7 +70,8 @@ class embedded_sync {
         }
         foreach ($links as $link) {
             $file = \local_icpro\local\guard::find_package((new \moodle_url(html_entity_decode($link)))->out(false));
-            if ($file) {
+            // Protected questions stay in their activity, and private files are not for others.
+            if ($file && $file->get_component() !== 'user' && !\local_icpro\local\guard::holds_answers($file)) {
                 $items[$file->get_pathnamehash()] = $file->get_filename();
             }
         }
@@ -101,7 +105,7 @@ class embedded_sync {
      * @return string|null
      */
     public static function item(\cm_info $cm, string $url): ?string {
-        $file = \local_icpro\local\guard::find_package($url);
+        $file = \local_icpro\local\guard::find_package($url, false);
         $key = $file ? $file->get_pathnamehash() : '';
         return isset(self::items($cm)[$key]) ? $key : null;
     }
@@ -118,7 +122,7 @@ class embedded_sync {
         global $DB, $USER;
         $config = config::get($cm->id);
         $items = $config->embedded && config::site_enabled() ? self::items($cm) : [];
-        $file = \local_icpro\local\guard::find_package($url);
+        $file = $items ? \local_icpro\local\guard::find_package($url, false) : null;
         $key = $file ? $file->get_pathnamehash() : '';
         $score = $statements[0]->result->score ?? null;
         $max = is_numeric($score->max ?? null) ? min(100000, max(0, (float) $score->max)) : 0;
@@ -200,7 +204,8 @@ class embedded_sync {
         }
         if (!$config->embedded) {
             if (\grade_item::fetch(self::item_key($cm, (int) $course->id))) {
-                grade_update('local/icpro', $course->id, 'mod', $cm->modname, $cm->instance, 0, null, ['deleted' => 1]);
+                $number = self::item_number($cm);
+                grade_update('local/icpro', $course->id, 'mod', $cm->modname, $cm->instance, $number, null, ['deleted' => 1]);
             }
             return;
         }
@@ -217,7 +222,17 @@ class embedded_sync {
      */
     private static function item_key(\cm_info $cm, int $courseid): array {
         return ['courseid' => $courseid, 'itemtype' => 'mod', 'itemmodule' => $cm->modname, 'iteminstance' => $cm->instance,
-            'itemnumber' => 0];
+            'itemnumber' => self::item_number($cm)];
+    }
+
+    /**
+     * Number of the grade item.
+     *
+     * @param \cm_info $cm
+     * @return int
+     */
+    private static function item_number(\cm_info $cm): int {
+        return $cm->modname === 'lesson' ? self::LESSONITEM : 0;
     }
 
     /**
@@ -243,13 +258,14 @@ class embedded_sync {
             }
             $rows->close();
         }
+        $number = self::item_number($cm);
         $details = [
-            'itemname' => \core_text::substr($cm->get_name(), 0, 255),
-            'idnumber' => $cm->idnumber,
+            'itemname' => \core_text::substr($cm->get_name() . ($number ? ' (H5P)' : ''), 0, 255),
+            'idnumber' => $number ? '' : $cm->idnumber,
             'gradetype' => GRADE_TYPE_VALUE,
             'grademax' => $config->embeddedmax,
             'grademin' => 0,
         ];
-        grade_update('local/icpro', $cm->course, 'mod', $cm->modname, $cm->instance, 0, $grades ?: null, $details);
+        grade_update('local/icpro', $cm->course, 'mod', $cm->modname, $cm->instance, $number, $grades ?: null, $details);
     }
 }

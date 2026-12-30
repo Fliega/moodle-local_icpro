@@ -24,7 +24,7 @@
     "answers": [{"name": "Ada Example", "date": "3 March", "url": "#", "active": true}],
     "answer": {"id": 4, "name": "Ada Example", "prompt": "Describe a leaf", "response": "It is green.", "recording": "", "hascriteria": true,
     "criteria": [{"name": "Language", "levels": [{"number": 0, "value": 0, "text": "hard to follow", "points": 0, "checked": false}, {"number": 0, "value": 1, "text": "clear", "points": 5, "checked": true}]}],
-    "percent": "", "feedback": ""}, "canedit": true, "rubric": "Language | hard to follow = 0 | clear = 5", "active": true}
+    "percent": "", "feedback": ""}, "paging": "", "canedit": true, "rubric": "Language | hard to follow = 0 | clear = 5", "active": true}
 }}
 <div class="icpro-grade">
     {{^active}}<p class="alert alert-info">{{#str}}grade_off, local_icpro{{/str}}</p>{{/active}}
@@ -73,6 +73,7 @@
         </form>
         {{/answer}}
     </div>
+    {{{paging}}}
     {{/hasanswers}}
     {{#canedit}}
     <details class="icpro-rubric">

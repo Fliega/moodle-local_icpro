@@ -218,4 +218,58 @@ final class authoring_test extends \advanced_testcase {
         $modes = array_map(fn($id) => (int) \local_icpro\local\config::get($id)->retrymode, $cms);
         $this->assertSame([2, 2, 0], $modes);
     }
+
+    /**
+     * A better grade of a teacher stays when the marks are worked out again.
+     */
+    public function test_regrade_keeps_manual_grades(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course();
+        $student = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $parts = fn(bool $right) => $this->icpro()->question_set([
+            $this->icpro()->truefalse('a', $right), $this->icpro()->part('H5P.Essay', ['taskDescription' => 'Leaf'], 'e'),
+        ]);
+        $cm = $this->icpro()->activity($course, $parts(false), ['shield' => 1, 'manual' => 1]);
+        $config = \local_icpro\local\config::get((int) $cm->id);
+        $this->setUser($student);
+        $session = \local_icpro\local\session::open($config, (int) $student->id);
+        (new \local_icpro\local\submission_service($cm, $config))->submit(
+            $session->token,
+            'a',
+            $this->icpro()->statements(['a' => 'true', 'e' => 'Green']),
+            5
+        );
+        $this->setAdminUser();
+        $answers = \local_icpro\gradebook\rubric_grader::answers($cm, false);
+        \local_icpro\gradebook\rubric_grader::grade($cm, (int) key($answers), [], 50, '');
+        $before = $DB->get_record('h5pactivity_attempts', ['userid' => $student->id]);
+        $master = $this->icpro()->bank_item(\context_course::instance($course->id), $parts(true), 'Master');
+        blueprints::link($master, (int) $cm->id, true, true);
+        $this->assertSame(1, blueprints::sync($master));
+        $after = $DB->get_record('h5pactivity_attempts', ['userid' => $student->id]);
+        $this->assertEquals([$before->rawscore + 1, $before->maxscore], [$after->rawscore, $after->maxscore]);
+    }
+
+    /**
+     * Changes stop when the person who made the link may not change the activity any more.
+     */
+    public function test_blueprint_of_somebody_who_left(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course();
+        $teacher = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
+        $cm = $this->icpro()->activity($course, $this->icpro()->question_set([$this->icpro()->truefalse('a')]));
+        $set = $this->icpro()->question_set([$this->icpro()->truefalse('a', false)]);
+        $master = $this->icpro()->bank_item(\context_course::instance($course->id), $set, 'Master');
+        $this->setUser($teacher);
+        blueprints::link($master, (int) $cm->id, true, false);
+        role_unassign_all(['userid' => $teacher->id]);
+        $this->setAdminUser();
+        $this->assertSame(0, blueprints::sync($master));
+        $this->assertEquals(0, $DB->get_field('local_icpro_blueprint', 'autosync', ['cmid' => $cm->id]));
+        $this->assertSame(1, blueprints::sync($master, (int) $cm->id, (int) get_admin()->id));
+    }
 }

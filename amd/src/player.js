@@ -202,6 +202,7 @@ const attachRecorders = (index) => {
             const form = new FormData();
             form.append('id', config.cmid);
             form.append('token', config.token);
+            form.append('item', index);
             form.append('subcontent', part.id);
             form.append('sesskey', M.cfg.sesskey);
             form.append('recording', event.data, 'recording.wav');

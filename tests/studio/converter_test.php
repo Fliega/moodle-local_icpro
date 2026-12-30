@@ -139,4 +139,20 @@ final class converter_test extends \advanced_testcase {
         $this->assertStringStartsWith('%PDF-', $key);
         $this->assertNotSame(strlen($sheet), strlen($key));
     }
+
+    /**
+     * Texts of a package may come from anybody.
+     */
+    public function test_scripts_stay_outside(): void {
+        $this->resetAfterTest();
+        $evil = '<p>Leaf<img src="x" onerror="alert(1)"></p><script>alert(2)</script>';
+        $params = json_decode(json_encode($this->icpro()->question_set([
+            $this->icpro()->choice('a', $evil, [$evil, 'Stem']), $this->icpro()->truefalse('b'),
+        ])));
+        [$xml, $count] = qbank_converter::to_xml($params, 'H5P.QuestionSet');
+        $this->assertSame(2, $count);
+        $this->assertStringContainsString('Leaf', $xml);
+        $this->assertStringNotContainsString('onerror', $xml);
+        $this->assertStringNotContainsString('<script', $xml);
+    }
 }

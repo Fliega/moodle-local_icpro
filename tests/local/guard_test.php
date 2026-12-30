@@ -137,4 +137,61 @@ final class guard_test extends \advanced_testcase {
         $seen = $DB->get_fieldset_sql("SELECT u.id FROM {user} u WHERE $sql", $params);
         $this->assertEqualsCanonicalizing([$teacher->id, $this->student->id], $seen);
     }
+
+    /**
+     * Items of a protected pool and masters of protected activities stay closed, also for visitors without a login.
+     */
+    public function test_content_bank(): void {
+        global $DB, $SCRIPT;
+        $category = \context_coursecat::instance($this->course->category);
+        $set = $this->generator->question_set([$this->generator->choice('q')]);
+        $drawn = $this->generator->bank_item($category, $set, 'Drawn');
+        $master = $this->generator->bank_item($category, $set, 'Master');
+        $free = $this->generator->bank_item($category, $set, 'Free');
+        $cm = $this->generator->activity($this->course, $set, ['shield' => 1, 'poolmode' => config::POOL_CHOSEN, 'poolcount' => 1]);
+        $DB->insert_record('local_icpro_pool', (object) ['cmid' => $cm->id, 'contentid' => $drawn]);
+        $linked = $this->generator->activity($this->course, $set, ['shield' => 1]);
+        $DB->insert_record('local_icpro_blueprint', (object) ['cmid' => $linked->id, 'contentid' => $master, 'timecreated' => 1]);
+        $before = $SCRIPT;
+        foreach ([null, $this->student] as $user) {
+            $this->setUser($user);
+            foreach ([$drawn => true, $master => true, $free => false] as $id => $closed) {
+                $file = pool::file($id);
+                $_GET['url'] = \moodle_url::make_pluginfile_url(
+                    $category->id,
+                    'contentbank',
+                    'public',
+                    $id,
+                    '/',
+                    $file->get_filename()
+                )->out(false);
+                $SCRIPT = '/h5p/embed.php';
+                $refused = false;
+                try {
+                    guard::check_request();
+                } catch (\moodle_exception $e) {
+                    $refused = $e->errorcode === 'error_protected';
+                } finally {
+                    $SCRIPT = $before;
+                }
+                $this->assertSame($closed, $refused);
+                $this->assertSame(!$closed, guard::may_read_file($category->id, 'contentbank', 'public', [(string) $id], true));
+            }
+        }
+    }
+
+    /**
+     * When a course goes, everything goes with it. The clean-up finds what was left behind.
+     */
+    public function test_course_deleted(): void {
+        global $DB;
+        $cm = $this->generator->activity($this->course, $this->generator->question_set([]), ['shield' => 1]);
+        milestones::reached($cm->id, $this->student->id, '', 1);
+        milestones::reached(999999, $this->student->id, '', 1);
+        delete_course($this->course, false);
+        $this->assertSame(0, $DB->count_records('local_icpro_config'));
+        $this->assertSame(1, $DB->count_records('local_icpro_progress'));
+        user_data::clean_up(0);
+        $this->assertSame(0, $DB->count_records('local_icpro_progress'));
+    }
 }

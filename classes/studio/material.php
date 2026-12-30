@@ -28,6 +28,9 @@ class material {
     /** @var int Longest text that goes to the model, in characters: about 40 pages. */
     public const MAXLENGTH = 120000;
 
+    /** @var int Unpacked text of an office file, in bytes. */
+    private const MAXTEXT = 52428800;
+
     /** @var int Largest web page, in bytes. */
     private const MAXPAGE = 5242880;
 
@@ -88,9 +91,10 @@ class material {
             throw new \moodle_exception('error_material', 'local_icpro');
         }
         $parts = [];
+        $total = 0;
         for ($i = 0; $i < $zip->numFiles; $i++) {
             $stat = $zip->statIndex($i);
-            if (preg_match($pattern, $stat['name']) && $stat['size'] < 52428800) {
+            if (preg_match($pattern, $stat['name']) && ($total += $stat['size']) < self::MAXTEXT) {
                 $xml = preg_replace('~</(?:w|a):p>~', "\n", $zip->getFromIndex($i));
                 $parts[$stat['name']] = html_entity_decode(strip_tags($xml), ENT_QUOTES | ENT_XML1, 'UTF-8');
             }

@@ -207,4 +207,27 @@ final class privacy_test extends \core_privacy\tests\provider_testcase {
         $file = get_file_storage()->get_file($new->context->id, 'local_icpro', 'recording', $row->id, '/', 'speech.webm');
         $this->assertSame('sound of ' . $first->id, $file->get_content());
     }
+
+    /**
+     * An export is no way to the right answers or to a hidden grade.
+     */
+    public function test_export_keeps_secrets(): void {
+        [$cm, [$first]] = $this->prepare();
+        $export = function () use ($cm, $first): string {
+            writer::reset();
+            provider::export_user_data(new approved_contextlist($first, 'local_icpro', [$cm->context->id]));
+            $root = get_string('pluginname', 'local_icpro');
+            return json_encode(array_map(fn($name) => writer::with_context($cm->context)->get_data(
+                [$root, get_string('privacy:path:' . $name, 'local_icpro')]
+            ), ['session', 'submission']));
+        };
+        config::save($cm->id, ['shield' => 1, 'reveal' => 0]);
+        $this->assertStringNotContainsString('solutions', $export());
+        $this->assertStringContainsString('Fine', $export());
+        \grade_item::fetch(['itemmodule' => 'h5pactivity', 'iteminstance' => $cm->instance])->set_hidden(1);
+        $data = $export();
+        foreach (['Fine', 'scaled', 'raw'] as $word) {
+            $this->assertStringNotContainsString($word, $data);
+        }
+    }
 }

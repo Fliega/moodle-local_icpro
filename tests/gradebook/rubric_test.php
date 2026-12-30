@@ -30,6 +30,7 @@ use local_icpro\local\submission_service;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers \local_icpro\gradebook\rubric
  * @covers \local_icpro\gradebook\rubric_grader
+ * @covers \local_icpro\gradebook\recordings
  * @covers \local_icpro\event\answer_graded
  */
 final class rubric_test extends \advanced_testcase {
@@ -109,5 +110,54 @@ final class rubric_test extends \advanced_testcase {
         $this->assertSame([], rubric_grader::answers($cm, false));
         $feedback = rubric_grader::feedback_for($cm->id, (int) $this->student->id);
         $this->assertSame('Good start', reset($feedback)->feedback);
+    }
+
+    /**
+     * Two attempts in one open page: each keeps its own marks.
+     */
+    public function test_second_attempt_of_a_session(): void {
+        global $DB;
+        $essay = $this->generator->part('H5P.Essay', ['taskDescription' => 'Describe a leaf'], 'e');
+        $set = $this->generator->question_set([$this->generator->choice('q'), $essay]);
+        $cm = $this->generator->activity($this->course, $set, ['manual' => 1, 'formulas' => 1]);
+        $this->setUser($this->student);
+        $config = config::get($cm->id);
+        $service = new submission_service($cm, $config);
+        $token = session::open($config, (int) $this->student->id)->token;
+        $service->submit($token, 'a', $this->generator->statements(['q' => '0', 'e' => 'First']), 5);
+        $service->submit($token, 'b', $this->generator->statements(['q' => '1', 'e' => 'Second']), 5);
+        $this->setAdminUser();
+        foreach (rubric_grader::answers($cm, false) as $answer) {
+            rubric_grader::grade($cm, (int) $answer->id, [], 100, '');
+        }
+        $points = $DB->get_fieldset_sql('SELECT rawscore FROM {h5pactivity_attempts} ORDER BY attempt');
+        $this->assertEquals(1, $points[0] - $points[1]);
+    }
+
+    /**
+     * Only recorders of the activity take recordings, and forgotten ones go away.
+     */
+    public function test_recordings(): void {
+        global $DB;
+        $recorder = $this->generator->part('H5P.AudioRecorder', ['title' => 'Speak'], 'r');
+        $set = $this->generator->question_set([$this->generator->choice('q'), $recorder]);
+        $config = config::get($this->generator->activity($this->course, $set, ['manual' => 1])->id);
+        $session = session::open($config, (int) $this->student->id);
+        $this->assertSame('r', recordings::part($config, $session, 0, 'r'));
+        foreach ([[0, 'q'], [0, 'made-up'], [1, 'r']] as [$number, $part]) {
+            try {
+                recordings::part($config, $session, $number, $part);
+                $this->fail('A recording for ' . $part . ' was taken');
+            } catch (\moodle_exception $e) {
+                $this->assertSame('error_item', $e->errorcode);
+            }
+        }
+        $id = rubric_grader::row_for_recording($session, 'r');
+        $DB->set_field('local_icpro_submission', 'timecreated', 1, ['id' => $id]);
+        \local_icpro\local\user_data::clean_up(0);
+        $this->assertTrue($DB->record_exists('local_icpro_submission', ['id' => $id]));
+        $DB->delete_records('local_icpro_session', ['id' => $session->id]);
+        \local_icpro\local\user_data::clean_up(0);
+        $this->assertFalse($DB->record_exists('local_icpro_submission', ['id' => $id]));
     }
 }

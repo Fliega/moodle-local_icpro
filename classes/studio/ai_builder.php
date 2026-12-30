@@ -183,12 +183,9 @@ class ai_builder {
     }
 
     /**
-     * Put a job into the queue.
-     *
-     * @param \context $context
-     * @param \stdClass $data With title, material, questions, cards and language.
+     * Count a job of the current person.
      */
-    public static function queue(\context $context, \stdClass $data): void {
+    public static function count_job(): void {
         global $USER;
         $used = self::used_today($USER->id);
         $limit = (int) get_config('local_icpro', 'aidaily');
@@ -196,6 +193,17 @@ class ai_builder {
             throw new \moodle_exception('error_ailimit', 'local_icpro', '', $limit);
         }
         set_user_preference('local_icpro_aijobs', date('Ymd') . '/' . ($used + 1));
+    }
+
+    /**
+     * Put a job into the queue.
+     *
+     * @param \context $context
+     * @param \stdClass $data With title, material, questions, cards and language.
+     */
+    public static function queue(\context $context, \stdClass $data): void {
+        global $USER;
+        self::count_job();
         $task = new \local_icpro\task\build_content();
         $task->set_userid($USER->id);
         $task->set_custom_data(['contextid' => $context->id] + (array) $data);

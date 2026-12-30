@@ -64,7 +64,7 @@ Feature: Settings, live rounds and grading
     And I set the field "Feedback" to "Well done"
     And the page should meet accessibility standards with "wcag21aa, wcag22aa" extra tests
     And I press "Save and show next"
-    And I should see "There is nothing here."
+    And I should see "Nothing to do here."
     And I am on the "Biology A & B" "grades > Grader report > View" page
     And the following should exist in the "user-grades" table:
       | -1-        | -5-    |

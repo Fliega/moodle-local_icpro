@@ -35,8 +35,10 @@ require_login();
 $id = required_param('id', PARAM_INT);
 $graded = optional_param('graded', 0, PARAM_BOOL);
 $answerid = optional_param('answer', 0, PARAM_INT);
+$page = max(0, optional_param('page', 0, PARAM_INT));
 $cm = navigation::module_page($id, 'grade', ['graded' => (int) $graded]);
 $base = new moodle_url('/local/icpro/grade.php', ['id' => $cm->id, 'graded' => (int) $graded]);
+$here = new moodle_url($base, ['page' => $page]);
 $rubric = rubric::from_json(config::get($cm->id)->rubric);
 
 if (data_submitted()) {
@@ -47,7 +49,7 @@ if (data_submitted()) {
         config::save($cm->id, ['rubric' => $new->to_json()]);
         redirect($base, get_string('changessaved'), null, \core\output\notification::NOTIFY_SUCCESS);
     }
-    $before = array_keys(rubric_grader::answers($cm, $graded));
+    $before = array_keys(rubric_grader::answers($cm, $graded, $page));
     $levels = optional_param_array('level', [], PARAM_INT);
     $percent = optional_param('percent', '', PARAM_RAW_TRIMMED);
     rubric_grader::grade(
@@ -61,27 +63,30 @@ if (data_submitted()) {
     $position = (int) array_search($answerid, $before);
     $next = $before[$position + 1] ?? $before[0] ?? 0;
     redirect(
-        new moodle_url($base, $next && $next != $answerid ? ['answer' => $next] : []),
+        new moodle_url($here, $next && $next != $answerid ? ['answer' => $next] : []),
         get_string('gradesaved', 'local_icpro'),
         null,
         \core\output\notification::NOTIFY_SUCCESS
     );
 }
 
-$answers = rubric_grader::answers($cm, $graded);
+$count = rubric_grader::count_answers($cm, $graded);
+$page = min($page, max(0, (int) ceil($count / rubric_grader::PERPAGE) - 1));
+$answers = rubric_grader::answers($cm, $graded, $page);
 $answer = $answers[$answerid] ?? (reset($answers) ?: null);
 $list = [];
 foreach ($answers as $row) {
     $list[] = ['name' => fullname($row), 'date' => userdate($row->timecreated, get_string('strftimedatetimeshort', 'langconfig')),
-        'url' => (new moodle_url($base, ['answer' => $row->id]))->out(false), 'active' => $answer && $row->id === $answer->id];
+        'url' => (new moodle_url($here, ['answer' => $row->id]))->out(false), 'active' => $answer && $row->id === $answer->id];
 }
 $data = [
-    'action' => $base->out(false),
+    'action' => $here->out(false),
     'sesskey' => sesskey(),
     'graded' => $graded,
     'waitingurl' => (new moodle_url($base, ['graded' => 0]))->out(false),
     'gradedurl' => (new moodle_url($base, ['graded' => 1]))->out(false),
     'answers' => $list,
+    'paging' => $OUTPUT->paging_bar($count, $page, rubric_grader::PERPAGE, $base),
     'hasanswers' => (bool) $list,
     'canedit' => has_capability('local/icpro:configure', $cm->context),
     'rubric' => $rubric->to_text(),

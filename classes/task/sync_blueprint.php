@@ -33,7 +33,8 @@ class sync_blueprint extends \core\task\adhoc_task {
             throw new \moodle_exception('error_busy', 'local_icpro');
         }
         try {
-            mtrace('Changed activities: ' . \local_icpro\studio\blueprints::sync((int) $data->contentid, (int) $data->cmid));
+            $changed = \local_icpro\studio\blueprints::sync((int) $data->contentid, (int) $data->cmid, (int) ($data->userid ?? 0));
+            mtrace('Changed activities: ' . $changed);
         } finally {
             $lock->release();
         }

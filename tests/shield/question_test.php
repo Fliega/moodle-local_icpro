@@ -36,6 +36,17 @@ use local_icpro\shield\type\question;
  */
 final class question_test extends \advanced_testcase {
     /**
+     * No sign of the right words is left in the text for the browser.
+     */
+    public function test_marked_words_are_hidden(): void {
+        $params = json_decode(json_encode(['textField' => '<p>A *leaf*** &#42;stem&#42; is* green**</p>', 'behaviour' => []]));
+        $params->behaviour = new \stdClass();
+        $config = (object) ['shield' => 1, 'formulas' => 0, 'reveal' => 0, 'retrymode' => 0, 'solutionmode' => 0];
+        \local_icpro\shield\json_sanitizer::for_browser($params, 'H5P.MarkTheWords', $config, 1);
+        $this->assertSame('<p>A leaf** stem is green**</p>', $params->textField);
+    }
+
+    /**
      * Responses and their marks.
      *
      * @return array[]
@@ -79,6 +90,7 @@ final class question_test extends \advanced_testcase {
             'other word' => ['H5P.Blanks', $spelling, 'respiration', [0, 1]],
             'dragged right' => ['H5P.DragQuestion', $drag, '0[.]0[,]1[.]1[,]0[.]2[,]1[.]2', [4, 4]],
             'dragged with a mistake' => ['H5P.DragQuestion', $drag, '1[.]0[,]1[.]1', [0, 4]],
+            'asterisk behind a marked word' => ['H5P.MarkTheWords', ['textField' => '<p>A *leaf*** is green</p>'], '1', [1, 1]],
             'an element in two zones' => ['H5P.DragQuestion', $drag, '0[.]0[,]1[.]0', [1, 4]],
         ];
     }

@@ -19,6 +19,8 @@ namespace local_icpro\gradebook;
 use local_icpro\local\config;
 use local_icpro\local\lockdown;
 use local_icpro\local\session;
+use local_icpro\local\submission_service;
+use local_icpro\shield\content_tree;
 
 /**
  * Stores recordings of learners.
@@ -37,10 +39,11 @@ class recordings {
      *
      * @param \cm_info $cm
      * @param string $token Token of the session.
+     * @param int $number Number of the H5P in the attempt.
      * @param string $subcontent
      * @param array $upload Entry of $_FILES.
      */
-    public static function store(\cm_info $cm, string $token, string $subcontent, array $upload): void {
+    public static function store(\cm_info $cm, string $token, int $number, string $subcontent, array $upload): void {
         global $USER;
         $config = config::get($cm->id);
         if (!$config->manual || isguestuser()) {
@@ -51,6 +54,7 @@ class recordings {
         if ($session->state !== session::OPEN) {
             throw new \moodle_exception('error_submitted', 'local_icpro');
         }
+        $part = self::part($config, $session, $number, $subcontent);
         if (($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($upload['tmp_name'])) {
             throw new \moodle_exception('error_upload', 'local_icpro');
         }
@@ -59,7 +63,7 @@ class recordings {
         }
         self::check_wave($upload['tmp_name']);
         \core\antivirus\manager::scan_file($upload['tmp_name'], 'recording.wav', true);
-        $id = rubric_grader::row_for_recording($session, $subcontent);
+        $id = rubric_grader::row_for_recording($session, $part);
         $storage = get_file_storage();
         $storage->delete_area_files($cm->context->id, 'local_icpro', rubric_grader::FILEAREA, $id);
         $storage->create_file_from_pathname([
@@ -71,6 +75,25 @@ class recordings {
             'filename' => 'recording.wav',
             'userid' => $USER->id,
         ], $upload['tmp_name']);
+    }
+
+    /**
+     * Id of a recorder, as it is used for grading. Other ids are refused, so nobody can fill the disk with them.
+     *
+     * @param \stdClass $config
+     * @param \stdClass $session
+     * @param int $number
+     * @param string $subcontent
+     * @return string
+     */
+    public static function part(\stdClass $config, \stdClass $session, int $number, string $subcontent): string {
+        $content = isset($session->items[$number]) ? session::content($config, $session, $number) : null;
+        foreach ($content ? content_tree::nodes($content->params, $content->library) : [] as $node) {
+            if ($node->library === 'H5P.AudioRecorder' && $node->id === $subcontent) {
+                return $config->poolmode ? submission_service::pool_id($number, $subcontent) : $subcontent;
+            }
+        }
+        throw new \moodle_exception('error_item', 'local_icpro');
     }
 
     /**

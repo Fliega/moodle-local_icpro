@@ -39,7 +39,9 @@ class remedy extends \moodleform {
         $mform->addElement('text', 'title', get_string('remedy_title', 'local_icpro'), ['maxlength' => 255, 'size' => 50]);
         $mform->setType('title', PARAM_TEXT);
         $mform->addRule('title', null, 'required', null, 'client');
-        $mform->addElement('select', 'subcontent', get_string('remedy_part', 'local_icpro'), $this->_customdata['parts']);
+        // A menu prints its texts as they are.
+        $parts = array_map('s', $this->_customdata['parts']);
+        $mform->addElement('select', 'subcontent', get_string('remedy_part', 'local_icpro'), $parts);
         $mform->addElement('text', 'minpercent', get_string('remedy_min', 'local_icpro'), ['size' => 4]);
         $mform->setType('minpercent', PARAM_INT);
         $mform->setDefault('minpercent', 100);

@@ -203,14 +203,15 @@ class module_section {
      * @return string[]
      */
     private static function validate_package(array $data, \stored_file $file): array {
+        // The form prints errors as they are, and these hold names from the package.
         $errors = [];
         $problems = $data['icpro_shield'] ? package::shield_problems($file) : [];
         if ($problems) {
-            $errors['icpro_shield'] = get_string('error_shieldtype', 'local_icpro', implode(', ', $problems));
+            $errors['icpro_shield'] = get_string('error_shieldtype', 'local_icpro', s(implode(', ', $problems)));
         }
         [, $problem] = !empty($data['icpro_formulas']) ? package::formulas($file) : [false, ''];
         if ($problem !== '') {
-            $errors['icpro_formulas'] = $problem;
+            $errors['icpro_formulas'] = s($problem);
         }
         return $errors;
     }
@@ -236,7 +237,7 @@ class module_section {
                 $file = pool::file($id);
                 $problems = $file ? package::shield_problems($file) : [];
                 if ($problems) {
-                    return ['icpro_shield' => get_string('error_shieldtype', 'local_icpro', implode(', ', $problems))];
+                    return ['icpro_shield' => get_string('error_shieldtype', 'local_icpro', s(implode(', ', $problems)))];
                 }
             }
         }

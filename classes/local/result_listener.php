@@ -31,6 +31,9 @@ use local_icpro\shield\type\question;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class result_listener {
+    /** @var int Answers to one question that count in one request. */
+    private const TRIES = 5;
+
     /**
      * Number of answers that a teacher has to grade.
      *
@@ -56,7 +59,11 @@ class result_listener {
                 $responses[$event->subcontent][] = \core_text::substr(fix_utf8((string) $event->response), 0, 10000);
             }
         }
-        if (!$responses) {
+        if (!$responses || $session->state === session::DONE) {
+            return;
+        }
+        [$course, $cm] = get_course_and_cm_from_cmid($session->cmid);
+        if (session::attempts_left($config, (int) $cm->instance, (int) $session->userid) === 0) {
             return;
         }
         $changed = false;
@@ -65,7 +72,7 @@ class result_listener {
             foreach (content_tree::nodes($content->params, $content->library) as $node) {
                 $question = $node->id !== '' && isset($responses[$node->id])
                     ? question::create($node->library, $node->params) : null;
-                foreach ($question ? $responses[$node->id] : [] as $response) {
+                foreach ($question ? array_slice($responses[$node->id], -self::TRIES) : [] as $response) {
                     [$raw, $max] = $question->grade($response);
                     if ($max > 0) {
                         milestones::reached((int) $session->cmid, (int) $session->userid, $node->id, $raw / $max);
@@ -75,7 +82,6 @@ class result_listener {
             }
         }
         if ($changed) {
-            [$course] = get_course_and_cm_from_cmid($session->cmid);
             milestones::notify(get_fast_modinfo($course)->get_cm($session->cmid), (int) $session->userid);
         }
     }
@@ -109,7 +115,7 @@ class result_listener {
             }
         }
         // Cards show the right answer, so they wait for permission in a protected activity.
-        if (!$config->shield || $config->reveal) {
+        if ((!$config->shield || $config->reveal) && !submission_service::is_grade_hidden($cm, $userid)) {
             spaced_rep::learn($cm, $userid, $result['items']);
         }
         if ($config->manual && $open) {

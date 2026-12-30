@@ -73,10 +73,19 @@ class markthewords extends question {
         return array_keys(array_filter($this->words(), [self::class, 'is_answer']));
     }
 
+    /**
+     * The text without the signs of right words. Two asterisks stand for one that is shown, single ones mark the answers.
+     *
+     * @return string
+     */
+    private function unmarked(): string {
+        $text = preg_replace('/&(?:#0*42|#x0*2a|ast|midast);/i', '*', (string) ($this->params->textField ?? ''));
+        return implode('**', array_map(fn($piece) => str_replace('*', '', $piece), explode('**', $text)));
+    }
+
     #[\Override]
     protected function hide(random $random): void {
-        // Two asterisks stand for one that is shown, single ones mark the answers.
-        $this->params->textField = preg_replace('/(?<!\*)\*(?!\*)/', '', (string) ($this->params->textField ?? ''));
+        $this->params->textField = $this->unmarked();
         // For the script in assets/bridge.js.
         $this->params->behaviour->icproshield = true;
     }
@@ -99,8 +108,7 @@ class markthewords extends question {
 
     #[\Override]
     public function prompt(): string {
-        $text = preg_replace('/(?<!\*)\*(?!\*)/', '', (string) ($this->params->textField ?? ''));
-        return trim(self::text($this->params->taskDescription ?? '') . "\n" . self::text($text));
+        return trim(self::text($this->params->taskDescription ?? '') . "\n" . self::text($this->unmarked()));
     }
 
     #[\Override]

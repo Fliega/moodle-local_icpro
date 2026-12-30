@@ -62,31 +62,48 @@ class heatmap_engine {
      * @return array
      */
     public static function summarise(array $sessions): array {
-        $length = 1;
-        foreach ($sessions as $events) {
-            foreach ($events as $event) {
-                $length = max($length, (int) $event->mediatime, $event->verb === 'seeked' ? (int) $event->response : 0);
-            }
-        }
+        $length = self::length($sessions);
         $views = $again = $left = array_fill(0, $length + 1, 0);
         $viewers = [];
         foreach ($sessions as $events) {
             $viewers[reset($events)->userid] = true;
-            $seen = [];
+            // Only the ends of the stretches are noted, so that many jumps in a long video cost no time.
+            $steps = [];
+            $last = null;
             foreach (self::stretches($events, $length) as [$from, $to]) {
-                for ($second = $from; $second <= $to; $second++) {
-                    $views[$second]++;
-                    $again[$second] += isset($seen[$second]) ? 1 : 0;
-                    $seen[$second] = true;
-                }
+                $steps[$from] = ($steps[$from] ?? 0) + 1;
+                $steps[$to + 1] = ($steps[$to + 1] ?? 0) - 1;
+                $last = max($last ?? 0, $to);
             }
-            $last = $seen ? max(array_keys($seen)) : 0;
+            for ($second = $steps ? min(array_keys($steps)) : 0, $times = 0; $steps && $second <= $last; $second++) {
+                $times += $steps[$second] ?? 0;
+                $views[$second] += $times;
+                $again[$second] += max(0, $times - 1);
+            }
             // The last seconds are often a closing picture, so leaving there is no sign of anything.
-            if ($seen && $last < 0.95 * $length) {
+            if ($last !== null && $last < 0.95 * $length) {
                 $left[$last]++;
             }
         }
         return ['length' => $length, 'viewers' => count($viewers), 'bars' => self::bars($views, $again, $left, $length)];
+    }
+
+    /**
+     * Length of a video. A single person with a wrong time does not stretch the chart of everybody.
+     *
+     * @param array[] $sessions Events by session.
+     * @return int Seconds.
+     */
+    private static function length(array $sessions): int {
+        $longest = [];
+        foreach ($sessions as $events) {
+            foreach ($events as $event) {
+                $time = max((int) $event->mediatime, $event->verb === 'seeked' ? (int) $event->response : 0);
+                $longest[$event->userid] = max($longest[$event->userid] ?? 1, min(telemetry::MAXTIME, $time));
+            }
+        }
+        rsort($longest);
+        return count($longest) > 2 && $longest[0] > 2 * $longest[1] ? $longest[1] : ($longest[0] ?? 1);
     }
 
     /**

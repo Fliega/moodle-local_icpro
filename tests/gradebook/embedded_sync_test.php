@@ -139,4 +139,63 @@ final class embedded_sync_test extends \advanced_testcase {
         embedded_sync::settings_changed($cm->id);
         $this->assertFalse(\grade_item::fetch(['itemmodule' => 'page', 'iteminstance' => $cm->instance]));
     }
+
+    /**
+     * A lesson has grades of its own, which nothing here may touch.
+     */
+    public function test_lesson_keeps_its_grades(): void {
+        $lesson = $this->getDataGenerator()->create_module('lesson', ['course' => $this->course->id, 'grade' => 10]);
+        $grade = ['userid' => $this->student->id, 'rawgrade' => 7];
+        grade_update('mod/lesson', $this->course->id, 'mod', 'lesson', $lesson->id, 0, $grade);
+        $own = ['itemmodule' => 'lesson', 'iteminstance' => $lesson->id, 'itemnumber' => 0];
+        foreach ([0, 1, 0] as $embedded) {
+            config::save($lesson->cmid, ['embedded' => $embedded, 'embeddedmax' => 50]);
+            embedded_sync::settings_changed($lesson->cmid);
+            $item = \grade_item::fetch($own);
+            $this->assertNotEmpty($item);
+            $this->assertEquals(10, $item->grademax);
+            $this->assertEquals(7, $item->get_grade($this->student->id, false)->rawgrade);
+            $items = \grade_item::fetch_all(['itemmodule' => 'lesson', 'iteminstance' => $lesson->id]);
+            $this->assertCount(1 + $embedded, $items);
+        }
+    }
+
+    /**
+     * The page cannot open what the person may not open: protected packages, private files and files of other courses.
+     */
+    public function test_foreign_files(): void {
+        global $DB;
+        $shielded = $this->generator->activity(
+            $this->course,
+            $this->generator->question_set([$this->generator->choice('q')]),
+            ['shield' => 1]
+        );
+        $secret = $this->getDataGenerator()->create_course();
+        $hidden = $this->getDataGenerator()->create_module('page', ['course' => $secret->id]);
+        $path = $this->generator->package($this->generator->question_set([$this->generator->choice('q')]));
+        $store = fn($context, $component, $area) => get_file_storage()->create_file_from_pathname(['contextid' => $context->id,
+            'component' => $component, 'filearea' => $area, 'itemid' => 0, 'filepath' => '/', 'filename' => 'x.h5p'], $path);
+        $store(\context_module::instance($hidden->cmid), 'mod_page', 'content');
+        $store(\context_user::instance($this->student->id), 'user', 'private');
+        $url = fn($context, $component, $area, $name) => \moodle_url::make_pluginfile_url(
+            $context->id,
+            $component,
+            $area,
+            0,
+            '/',
+            $name
+        )->out(false);
+        $links = [
+            'protected' => $url($shielded->context, 'mod_h5pactivity', 'package', 'test.h5p'),
+            'other course' => $url(\context_module::instance($hidden->cmid), 'mod_page', 'content', 'x.h5p'),
+            'private' => $url(\context_user::instance($this->student->id), 'user', 'private', 'x.h5p'),
+        ];
+        $cm = $this->page(['a.h5p']);
+        $DB->set_field('page', 'content', implode(' ', array_map(fn($link) => "<iframe src=\"$link\"></iframe>", $links)));
+        $this->setUser($this->student);
+        foreach ($links as $name => $link) {
+            $this->assertNull(embedded_sync::item($cm, $link), $name);
+            $this->assertFalse(embedded_sync::store($cm, $link, $this->scored(1, 1))['stored'], $name);
+        }
+    }
 }

@@ -72,7 +72,7 @@ $check = function (string $key) use (&$notes, $packages): ?array {
         $content = $file ? package::read($file) : null;
         return $content ? wcag_fixer::check($content->params, $content->library) : null;
     } catch (moodle_exception $e) {
-        $notes[] = html_entity_decode($packages[$key]->name, ENT_QUOTES, 'UTF-8') . ': ' . $e->getMessage();
+        $notes[] = $packages[$key]->name . ': ' . $e->getMessage();
         return null;
     }
 };
@@ -81,7 +81,7 @@ $data = ['action' => $base->out(false), 'sesskey' => sesskey(), 'package' => $ke
 if ($key !== '') {
     $problems = $check($key) ?? [];
     $data['one'] = [
-        'name' => html_entity_decode($packages[$key]->name, ENT_QUOTES, 'UTF-8'),
+        'name' => $packages[$key]->name,
         'none' => !$problems,
         'alts' => [],
         'captions' => [],
@@ -101,7 +101,7 @@ if ($key !== '') {
             continue;
         }
         $counts = array_count_values(array_column($problems, 'kind'));
-        $data['list'][] = ['name' => html_entity_decode($row->name, ENT_QUOTES, 'UTF-8'), 'alt' => $counts['alt'] ?? 0,
+        $data['list'][] = ['name' => $row->name, 'alt' => $counts['alt'] ?? 0,
             'contrast' => $counts['contrast'] ?? 0, 'captions' => $counts['captions'] ?? 0, 'good' => !$problems,
             'url' => (new moodle_url($base, ['package' => $row->key]))->out(false)];
     }

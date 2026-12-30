@@ -68,11 +68,12 @@ class blueprints {
      * Queue the work.
      *
      * @param int $contentid
-     * @param int $cmid One activity, or 0 for all.
+     * @param int $cmid One activity, which the current person wants to change, or 0 for all.
      */
     public static function queue(int $contentid, int $cmid = 0): void {
+        global $USER;
         $task = new \local_icpro\task\sync_blueprint();
-        $task->set_custom_data(['contentid' => $contentid, 'cmid' => $cmid]);
+        $task->set_custom_data(['contentid' => $contentid, 'cmid' => $cmid, 'userid' => $cmid ? (int) $USER->id : 0]);
         \core\task\manager::queue_adhoc_task($task, true);
     }
 
@@ -97,9 +98,10 @@ class blueprints {
      *
      * @param int $contentid
      * @param int $cmid One activity, also when it does not follow by itself, or 0 for all that do.
+     * @param int $userid Who asked for it. Without a person, those count who made the links.
      * @return int Number of changed activities.
      */
-    public static function sync(int $contentid, int $cmid = 0): int {
+    public static function sync(int $contentid, int $cmid = 0, int $userid = 0): int {
         global $DB;
         $file = pool::file($contentid);
         if (!$file) {
@@ -111,6 +113,11 @@ class blueprints {
             $old = $DB->record_exists('course_modules', ['id' => $link->cmid, 'deletioninprogress' => 0])
                 ? package::of_activity((int) $link->cmid) : null;
             if (!$old) {
+                continue;
+            }
+            if (!self::may_change((int) $link->cmid, $userid ?: (int) $link->usermodified)) {
+                // The person has left the course: somebody else has to decide about the next change.
+                $DB->set_field(self::TABLE, 'autosync', 0, ['id' => $link->id]);
                 continue;
             }
             if ($old->get_contenthash() !== $file->get_contenthash()) {
@@ -151,9 +158,16 @@ class blueprints {
         $attempts = $DB->get_recordset('h5pactivity_attempts', ['h5pactivityid' => $cm->instance], 'id');
         foreach ($attempts as $attempt) {
             $result = self::mark_again($config, $content, $attempt);
+            if ($result) {
+                // Grades that a teacher gave for open answers stay part of the result.
+                $result['items'] = \local_icpro\gradebook\rubric_grader::with_grades($config, (int) $attempt->id, $result['items']);
+                $result['raw'] = (int) array_sum(array_column($result['items'], 'raw'));
+                $result['max'] = (int) array_sum(array_column($result['items'], 'max'));
+            }
             if ($result && $result['max'] && $result['raw'] / $result['max'] > (float) $attempt->scaled + 0.00001) {
                 $DB->update_record('h5pactivity_attempts', (object) ['id' => $attempt->id, 'rawscore' => $result['raw'],
                     'maxscore' => $result['max'], 'scaled' => $result['raw'] / $result['max'], 'timemodified' => time()]);
+                self::keep_marks((int) $attempt->id, $result['items']);
                 $users[$attempt->userid] = true;
                 $changed++;
             }
@@ -164,6 +178,32 @@ class blueprints {
             $grader->update_grades($userid);
         }
         return $changed;
+    }
+
+    /**
+     * Store the new marks of the questions, so that a grade given later starts from them.
+     *
+     * @param int $attemptid
+     * @param \stdClass[] $items
+     */
+    private static function keep_marks(int $attemptid, array $items): void {
+        global $DB;
+        $marks = array_column($items, null, 'id');
+        foreach ($DB->get_records('local_icpro_session', ['attemptid' => $attemptid], '', 'id, result') as $session) {
+            $old = json_decode((string) $session->result) ?: [];
+            foreach ($old as $item) {
+                if (isset($marks[$item->id])) {
+                    [$item->raw, $item->max] = [$marks[$item->id]->raw, $marks[$item->id]->max];
+                }
+            }
+            $DB->set_field('local_icpro_session', 'result', json_encode($old), ['id' => $session->id]);
+        }
+        foreach ($marks as $id => $item) {
+            $key = ['attemptid' => $attemptid, 'subcontent' => $id];
+            foreach (['rawscore' => $item->raw, 'maxscore' => $item->max] as $field => $value) {
+                $DB->set_field('h5pactivity_attempts_results', $field, (int) $value, $key);
+            }
+        }
     }
 
     /**
@@ -236,14 +276,15 @@ class blueprints {
     }
 
     /**
-     * Whether the current person may exchange the package of an activity.
+     * Whether a person may exchange the package of an activity.
      *
      * @param int $cmid
+     * @param int|null $userid The current person when empty.
      * @return bool
      */
-    public static function may_change(int $cmid): bool {
+    public static function may_change(int $cmid, ?int $userid = null): bool {
         $context = \context_module::instance($cmid, IGNORE_MISSING);
-        return $context && has_capability('moodle/course:manageactivities', $context)
-            && has_capability('local/icpro:manageblueprints', $context->get_course_context());
+        return $context && has_capability('moodle/course:manageactivities', $context, $userid)
+            && has_capability('local/icpro:manageblueprints', $context->get_course_context(), $userid);
     }
 }

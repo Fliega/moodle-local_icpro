@@ -49,7 +49,7 @@ class guard {
      * @param string $url Address of the package.
      */
     private static function check_embed(string $url): void {
-        if ($url === '' || during_initial_install() || !isloggedin()) {
+        if ($url === '' || during_initial_install()) {
             return;
         }
         $file = self::find_package($url);
@@ -63,7 +63,7 @@ class guard {
             return;
         }
         $context = \context::instance_by_id($file->get_contextid(), IGNORE_MISSING);
-        if (!$context instanceof \context_module) {
+        if (!isloggedin() || !$context instanceof \context_module) {
             return;
         }
         $config = config::get($context->instanceid);
@@ -80,15 +80,32 @@ class guard {
      * File behind an address, found in the same way as core does it.
      *
      * @param string $url
+     * @param bool $anybody Whether to find it also when the current person may not open it.
      * @return \stored_file|null Null when core will refuse the address too.
      */
-    public static function find_package(string $url): ?\stored_file {
+    public static function find_package(string $url, bool $anybody = true): ?\stored_file {
         try {
-            [$file] = \core_h5p\api::get_content_from_pluginfile_url($url, true, true);
+            [$file] = \core_h5p\api::get_content_from_pluginfile_url($url, true, $anybody);
             return $file ?: null;
         } catch (\moodle_exception $e) {
             return null;
         }
+    }
+
+    /**
+     * Whether a package belongs to a protected activity.
+     *
+     * @param \stored_file $file
+     * @return bool
+     */
+    public static function holds_answers(\stored_file $file): bool {
+        return !self::may_read_file(
+            (int) $file->get_contextid(),
+            $file->get_component(),
+            $file->get_filearea(),
+            [(string) $file->get_itemid()],
+            false
+        );
     }
 
     /**

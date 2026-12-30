@@ -71,7 +71,7 @@ if ($entry >= 0) {
 $list = [];
 foreach ($rows as $row) {
     $list[] = [
-        'title' => format_string($row->title, true, ['context' => $cm->context]),
+        'title' => format_string($row->title, true, ['context' => $cm->context, 'escape' => false]),
         'part' => $parts[(string) $row->subcontent] ?? get_string('remedy_gone', 'local_icpro'),
         'percent' => (int) round(100 * $row->minscaled),
         'editurl' => (new moodle_url($base, ['entry' => $row->id]))->out(false),

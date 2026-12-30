@@ -20,6 +20,8 @@ use local_icpro\local\config;
 use local_icpro\local\lockdown;
 use local_icpro\local\milestones;
 use local_icpro\local\result_listener;
+use local_icpro\local\session;
+use local_icpro\shield\content_tree;
 
 /**
  * Stores what happens in the player.
@@ -36,6 +38,12 @@ class telemetry {
     /** @var int Most events of one session. */
     private const MAXEVENTS = 5000;
 
+    /** @var int Longest video, in seconds: six hours. */
+    public const MAXTIME = 21600;
+
+    /** @var int Most events of one request that are looked at. */
+    private const MAXBATCH = 1000;
+
     /** @var string[] Learning events. */
     public const VERBS = ['opened', 'played', 'paused', 'seeked', 'ended', 'progressed', 'interacted', 'answered', 'clicked',
         'completed', 'submitted', 'remedied', 'resumed'];
@@ -51,6 +59,7 @@ class telemetry {
     public static function record(\stdClass $config, \stdClass $session, array $events): int {
         global $DB;
         $events = array_filter($events, fn($event) => is_object($event) && is_string($event->type ?? null));
+        $events = array_slice($events, 0, self::MAXBATCH);
         $free = self::MAXEVENTS - $DB->count_records('local_icpro_telemetry', ['sessionid' => $session->id])
             - $DB->count_records('local_icpro_integrity', ['sessionid' => $session->id]);
         $learning = $integrity = [];
@@ -70,12 +79,11 @@ class telemetry {
                         'duration' => max(0, min(DAYSECS, self::whole($event->duration ?? 0))),
                     ]);
                 }
-            } else if ($event->type === 'watched') {
-                self::watched($session, $event);
             } else if ($config->telemetry && in_array($event->type, self::VERBS, true)) {
                 $learning[] = (object) ($common + self::details($event, (bool) $config->shield));
             }
         }
+        self::watched($config, $session, array_filter($events, fn($event) => $event->type === 'watched'));
         if (!config::single_submission($config)) {
             result_listener::parts_answered($config, $session, array_filter($events, fn($event) => $event->type === 'answered'));
         }
@@ -98,7 +106,7 @@ class telemetry {
         return [
             'subcontent' => is_string($id) && preg_match('/^[\w-]{1,64}$/', $id) ? $id : null,
             'verb' => $event->type,
-            'mediatime' => is_numeric($event->time ?? null) ? max(0, min(DAYSECS, (int) $event->time)) : null,
+            'mediatime' => is_numeric($event->time ?? null) ? max(0, min(self::MAXTIME, (int) $event->time)) : null,
             'response' => is_scalar($response) ? \core_text::substr(fix_utf8((string) $response), 0, 2000) : null,
             'rawscore' => is_numeric($max) ? max(0, min(100000, self::whole($event->raw ?? 0))) : null,
             'maxscore' => is_numeric($max) ? max(0, min(100000, (int) $max)) : null,
@@ -118,23 +126,60 @@ class telemetry {
     /**
      * Share of a video that the learner has really seen. It cannot grow faster than time passes.
      *
+     * @param \stdClass $config
      * @param \stdClass $session
-     * @param \stdClass $event With time (seconds seen) and max (length of the video).
+     * @param \stdClass[] $events With time (seconds seen) and max (length of the video).
      */
-    private static function watched(\stdClass $session, \stdClass $event): void {
-        $length = self::whole($event->max ?? 0);
-        if ($length <= 0) {
+    private static function watched(\stdClass $config, \stdClass $session, array $events): void {
+        $last = [];
+        foreach ($events as $event) {
+            $last[is_string($event->subcontent ?? null) ? $event->subcontent : ''] = $event;
+        }
+        if (!$last || $session->state === session::DONE) {
             return;
         }
-        // Twice the time allows for a higher speed.
-        $possible = 2 * (time() - $session->timecreated) + 10;
-        $seen = min(self::whole($event->time ?? 0), $possible, $length);
-        $id = is_string($event->subcontent ?? null) && preg_match('/^[\w-]{1,64}$/', $event->subcontent) ? $event->subcontent : '';
-        $before = milestones::has_reached($session->cmid, $session->userid, $id, 0, $seen / $length);
-        milestones::reached($session->cmid, $session->userid, $id, null, $seen / $length);
-        if (!$before) {
+        $changed = false;
+        foreach (array_intersect_key(self::videos($config, $session), $last) as $id => $shortest) {
+            $id = (string) $id;
+            $length = self::whole($last[$id]->max ?? 0);
+            if ($length <= 0) {
+                continue;
+            }
+            $length = max($length, $shortest, milestones::usual_length($session->cmid, $session->userid, $id));
+            // Twice the time allows for a higher speed.
+            $possible = 2 * (time() - $session->timecreated) + 10;
+            $share = max(0, min(self::whole($last[$id]->time ?? 0), $possible, $length)) / $length;
+            $changed = $changed || !milestones::has_reached($session->cmid, $session->userid, $id, 0, $share);
+            milestones::reached($session->cmid, $session->userid, $id, null, $share, $length);
+        }
+        if ($changed) {
             milestones::notify(get_fast_modinfo(self::course_of($session->cmid))->get_cm($session->cmid), $session->userid);
         }
+    }
+
+    /**
+     * Videos of a session.
+     *
+     * @param \stdClass $config
+     * @param \stdClass $session
+     * @return int[] Shortest possible length in seconds, by the id of the part.
+     */
+    private static function videos(\stdClass $config, \stdClass $session): array {
+        $videos = [];
+        foreach (array_keys($session->items) as $number) {
+            $content = session::content($config, $session, $number);
+            foreach (content_tree::nodes($content->params, $content->library) as $node) {
+                if (in_array($node->library, ['H5P.Video', 'H5P.InteractiveVideo'], true)) {
+                    // A question at 2:10 tells that the video is at least as long.
+                    $ends = array_map(
+                        fn($interaction) => self::whole($interaction->duration->to ?? 0),
+                        array_filter((array) ($node->params->interactiveVideo->assets->interactions ?? []), 'is_object')
+                    );
+                    $videos[$node->id] = min(self::MAXTIME, max([1, ...array_values($ends)]));
+                }
+            }
+        }
+        return $videos;
     }
 
     /**

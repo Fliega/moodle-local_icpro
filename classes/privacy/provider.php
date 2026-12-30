@@ -136,6 +136,7 @@ class provider implements
                     'id',
                     'id, ' . implode(', ', $fields)
                 );
+                $rows = self::without_secrets($context, $table, $rows, $userid);
                 if ($rows) {
                     $writer->export_data(
                         [$root, get_string('privacy:path:' . $table, 'local_icpro')],
@@ -165,6 +166,33 @@ class provider implements
             }
             self::export_live($writer, $root, (int) $context->instanceid, $userid);
         }
+    }
+
+    /**
+     * Leave out right answers and marks that the learner may not see yet.
+     *
+     * @param \context_module $context
+     * @param string $table
+     * @param \stdClass[] $rows
+     * @param int $userid
+     * @return \stdClass[]
+     */
+    private static function without_secrets(\context_module $context, string $table, array $rows, int $userid): array {
+        $config = \local_icpro\local\config::get((int) $context->instanceid);
+        [, $cm] = get_course_and_cm_from_cmid($context->instanceid);
+        $hidden = $cm->modname === 'h5pactivity' && \local_icpro\local\submission_service::is_grade_hidden($cm, $userid);
+        $drop = $config->shield && (!$config->reveal || $hidden) ? ['solutions'] : [];
+        $drop = array_merge($drop, $hidden ? ['raw', 'max', 'rawscore', 'maxscore', 'scaled', 'rubricdata', 'feedback'] : []);
+        foreach ($drop ? $rows : [] as $row) {
+            foreach ($drop as $field) {
+                unset($row->$field);
+            }
+            if ($table === 'session') {
+                $items = json_decode((string) $row->result) ?: [];
+                $row->result = json_encode(array_map(fn($item) => array_diff_key((array) $item, array_flip($drop)), $items));
+            }
+        }
+        return $rows;
     }
 
     /**

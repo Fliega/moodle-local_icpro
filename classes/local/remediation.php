@@ -58,7 +58,7 @@ class remediation {
             return [
                 'id' => (int) $row->id,
                 'subcontent' => (string) $row->subcontent,
-                'title' => format_string($row->title, true, ['context' => $cm->context]),
+                'title' => format_string($row->title, true, ['context' => $cm->context, 'escape' => false]),
                 'minscaled' => (float) $row->minscaled,
                 'html' => format_text((string) $row->content, (int) $row->contentformat, ['context' => $cm->context]),
                 'player' => $file ? \core_h5p\player::display(\moodle_url::make_pluginfile_url(

@@ -54,7 +54,7 @@ if ($liveid) {
     $PAGE->requires->js_call_amd('local_icpro/live_classroom', 'host', [$live->id, $base->out(false)]);
     echo $OUTPUT->header();
     echo $OUTPUT->render_from_template('local_icpro/live_host', [
-        'title' => $cm->get_formatted_name(),
+        'title' => $cm->get_formatted_name(['escape' => false]),
         'pin' => substr($live->pin, 0, 3) . ' ' . substr($live->pin, 3),
         'address' => preg_replace('~^https?://~', '', (new moodle_url('/local/icpro/join.php'))->out(false)),
         'code' => 'data:image/png;base64,' . base64_encode($code->getBarcodePngData(8, 8)),

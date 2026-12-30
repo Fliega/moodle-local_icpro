@@ -85,7 +85,7 @@ class submission_service {
                 'left' => $left === null ? -1 : max(0, $left - (int) ($attemptid > 0)),
                 'waiting' => $attemptid && $this->config->manual ? result_listener::count_open($result['items']) : 0,
             ];
-            if ($attemptid && $this->config->shield && $this->is_grade_hidden()) {
+            if ($attemptid && $this->config->shield && self::is_grade_hidden($this->cm, (int) $USER->id)) {
                 $answer = (object) (['status' => 'hidden', 'raw' => 0, 'max' => 0, 'scaled' => 0] + (array) $answer);
             }
             session::submitted($row, $submissionid, $answer, $this->summary($result), $attemptid, $single);
@@ -171,7 +171,7 @@ class submission_service {
      * @param string $id
      * @return string
      */
-    private static function pool_id(int $number, string $id): string {
+    public static function pool_id(int $number, string $id): string {
         return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(md5($number . '/' . $id), 4));
     }
 
@@ -225,19 +225,21 @@ class submission_service {
     }
 
     /**
-     * Whether the learner may not see grades of this activity yet.
+     * Whether a learner may not see grades of this activity yet.
      *
+     * @param \cm_info $cm
+     * @param int $userid
      * @return bool
      */
-    private function is_grade_hidden(): bool {
-        global $CFG, $USER;
+    public static function is_grade_hidden(\cm_info $cm, int $userid): bool {
+        global $CFG;
         require_once($CFG->libdir . '/gradelib.php');
-        $item = \grade_item::fetch(['courseid' => $this->cm->course, 'itemtype' => 'mod', 'itemmodule' => 'h5pactivity',
-            'iteminstance' => $this->cm->instance, 'itemnumber' => 0]);
+        $item = \grade_item::fetch(['courseid' => $cm->course, 'itemtype' => 'mod', 'itemmodule' => 'h5pactivity',
+            'iteminstance' => $cm->instance, 'itemnumber' => 0]);
         if (!$item) {
             return false;
         }
-        $grade = \grade_grade::fetch(['itemid' => $item->id, 'userid' => $USER->id]);
+        $grade = \grade_grade::fetch(['itemid' => $item->id, 'userid' => $userid]);
         return $item->is_hidden() || ($grade && $grade->is_hidden());
     }
 

@@ -219,7 +219,7 @@ class pool {
     }
 
     /**
-     * Whether an item is used by an activity with the answer shield.
+     * Whether an item is used by an activity with the answer shield, in its pool or as its master.
      *
      * @param int $contentid
      * @return bool
@@ -229,11 +229,12 @@ class pool {
         $sql = "SELECT 1
                   FROM {local_icpro_config} c
              LEFT JOIN {local_icpro_pool} p ON p.cmid = c.cmid AND p.contentid = :contentid
+             LEFT JOIN {local_icpro_blueprint} m ON m.cmid = c.cmid AND m.contentid = :masterid
                  WHERE c.shield = 1
-                       AND ((c.poolmode = :chosen AND p.id IS NOT NULL)
+                       AND (m.id IS NOT NULL OR (c.poolmode = :chosen AND p.id IS NOT NULL)
                             OR (c.poolmode = :bank AND c.poolcontextid = (
                                 SELECT b.contextid FROM {contentbank_content} b WHERE b.id = :sameid)))";
-        return $DB->record_exists_sql($sql, ['contentid' => $contentid, 'sameid' => $contentid,
+        return $DB->record_exists_sql($sql, ['contentid' => $contentid, 'sameid' => $contentid, 'masterid' => $contentid,
             'chosen' => config::POOL_CHOSEN, 'bank' => config::POOL_BANK]);
     }
 }

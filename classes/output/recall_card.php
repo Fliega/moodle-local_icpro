@@ -51,7 +51,7 @@ class recall_card {
         $block->content = $OUTPUT->render_from_template('local_icpro/recall', [
             'count' => count($cards),
             'cards' => array_map(fn($card) => ['id' => (int) $card->id, 'question' => $card->question, 'answer' => $card->answer,
-                'course' => format_string(get_course($card->courseid)->shortname)], $cards),
+                'course' => format_string(get_course($card->courseid)->shortname, true, ['escape' => false])], $cards),
         ]);
         $page->blocks->add_fake_block($block, $region);
         $page->requires->js_call_amd('local_icpro/recall', 'init');

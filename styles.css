@@ -621,9 +621,8 @@
 .icpro-live {
     display: flex;
     flex-direction: column;
-    min-height: 92vh;
+    min-height: 100vh;
     padding: 1.25rem 2rem;
-    border-radius: 0.75rem;
     color: #f7f8fc;
     background-color: #17203a;
 }
@@ -751,6 +750,12 @@
     background-color: transparent;
 }
 
+.icpro-live-question {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+}
+
 .icpro-live-question h2 {
     margin: 2vh 0;
     font-size: 2.25rem;
@@ -788,6 +793,7 @@
 .icpro-live-options {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex: 0 1 45vh;
     gap: 0.875rem;
     margin: 0;
     padding: 0;
@@ -879,6 +885,7 @@
 }
 
 .icpro-live-ranking {
+    width: 100%;
     max-width: 40rem;
     margin: 1.5rem auto 0;
     padding: 0;
@@ -1101,5 +1108,16 @@
 
     .icpro-live-clock div {
         transition: none;
+    }
+}
+
+/* A projector is read from the last row. */
+@media (min-width: 1200px) {
+    .icpro-live-question h2 {
+        font-size: 3rem;
+    }
+
+    .icpro-live-option {
+        font-size: 2.125rem;
     }
 }

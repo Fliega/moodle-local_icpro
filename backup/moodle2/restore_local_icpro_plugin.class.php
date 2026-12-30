@@ -247,7 +247,10 @@ class restore_local_icpro_plugin extends restore_local_plugin {
         }
         $row = $old && $this->task->is_samesite() ? $DB->get_record('contentbank_content', ['id' => $old]) : null;
         $context = $row ? context::instance_by_id($row->contextid, IGNORE_MISSING) : null;
-        return $context && has_capability('moodle/contentbank:access', $context, $this->task->get_userid()) ? $old : 0;
+        $me = (int) $this->task->get_userid();
+        $public = $row && (int) $row->visibility === \core_contentbank\content::VISIBILITY_PUBLIC;
+        $seen = $public || ($row && (int) $row->usercreated === $me);
+        return $seen && $context && has_capability('moodle/contentbank:access', $context, $me) ? $old : 0;
     }
 
     /**
@@ -291,12 +294,13 @@ class restore_local_icpro_plugin extends restore_local_plugin {
         global $DB;
         $row = $this->waiting['blueprint'] ?? null;
         $contentid = $row ? $this->content((int) $row->contentid) : 0;
+        $allowed = \local_icpro\studio\blueprints::may_change($cmid, (int) $this->task->get_userid());
         if ($contentid) {
             $DB->insert_record('local_icpro_blueprint', (object) [
                 'contentid' => $contentid,
                 'cmid' => $cmid,
                 'contenthash' => $row->contenthash,
-                'autosync' => empty($row->autosync) ? 0 : 1,
+                'autosync' => $allowed && !empty($row->autosync) ? 1 : 0,
                 'regrade' => empty($row->regrade) ? 0 : 1,
                 'status' => empty($row->status) ? 0 : 1,
                 'usermodified' => $this->task->get_userid(),

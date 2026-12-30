@@ -124,7 +124,7 @@ class activity_player extends base_player {
             'left' => $left,
             'limited' => $left !== null,
             'remedies' => $config->remediate ? remediation::for_player($this->cm) : [],
-            'title' => $this->cm->get_formatted_name(),
+            'title' => $this->cm->get_formatted_name(['escape' => false]),
         ];
         return $this->page($output, $data, [
             'mode' => 'activity',

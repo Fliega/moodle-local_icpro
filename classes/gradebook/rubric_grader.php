@@ -33,6 +33,9 @@ class rubric_grader {
     /** @var int Points of an open question without points of its own and without a rubric. */
     private const POINTS = 10;
 
+    /** @var int Answers on one page. */
+    public const PERPAGE = 100;
+
     /** @var string File area of recordings. */
     public const FILEAREA = 'recording';
 
@@ -85,18 +88,41 @@ class rubric_grader {
      *
      * @param \cm_info $cm
      * @param bool $graded Those with a grade instead of the waiting ones.
+     * @param int $page
+     * @param int $id Only this one.
      * @return \stdClass[] By id.
      */
-    public static function answers(\cm_info $cm, bool $graded): array {
+    public static function answers(\cm_info $cm, bool $graded, int $page = 0, int $id = 0): array {
         global $DB;
         [$groupsql, $params] = \local_icpro\local\groups::sql($cm, 's.userid');
         $names = \core_user\fields::for_name()->get_sql('u', true)->selects;
+        $state = $graded ? '> 0' : '= 0';
+        $one = $id ? 'AND s.id = :id' : '';
         $sql = "SELECT s.* $names
                   FROM {local_icpro_submission} s
                   JOIN {user} u ON u.id = s.userid AND u.deleted = 0
-                 WHERE s.cmid = :cmid AND s.attemptid > 0 AND s.timegraded " . ($graded ? '> 0' : '= 0') . " AND $groupsql
+                 WHERE s.cmid = :cmid AND s.attemptid > 0 AND s.timegraded $state AND $groupsql $one
               ORDER BY s.timecreated, s.id";
-        return $DB->get_records_sql($sql, $params + ['cmid' => $cm->id], 0, 500);
+        $params += ['cmid' => $cm->id] + ($id ? ['id' => $id] : []);
+        return $DB->get_records_sql($sql, $params, $page * self::PERPAGE, self::PERPAGE);
+    }
+
+    /**
+     * Number of answers the current person may grade.
+     *
+     * @param \cm_info $cm
+     * @param bool $graded
+     * @return int
+     */
+    public static function count_answers(\cm_info $cm, bool $graded): int {
+        global $DB;
+        [$groupsql, $params] = \local_icpro\local\groups::sql($cm, 's.userid');
+        $state = $graded ? '> 0' : '= 0';
+        $sql = "SELECT COUNT(s.id)
+                  FROM {local_icpro_submission} s
+                  JOIN {user} u ON u.id = s.userid AND u.deleted = 0
+                 WHERE s.cmid = :cmid AND s.attemptid > 0 AND s.timegraded $state AND $groupsql";
+        return $DB->count_records_sql($sql, $params + ['cmid' => $cm->id]);
     }
 
     /**
@@ -110,7 +136,9 @@ class rubric_grader {
      */
     public static function grade(\cm_info $cm, int $id, array $levels, ?int $percent, string $feedback): void {
         global $DB, $USER;
-        $answers = self::answers($cm, true) + self::answers($cm, false);
+        // Without a number the lists would not be limited to one answer.
+        $id = max(1, $id);
+        $answers = self::answers($cm, true, 0, $id) + self::answers($cm, false, 0, $id);
         if (!isset($answers[$id])) {
             throw new \moodle_exception('error_answer', 'local_icpro');
         }
@@ -136,6 +164,50 @@ class rubric_grader {
     }
 
     /**
+     * Marks of an attempt by question.
+     *
+     * @param int $sessionid
+     * @param int $attemptid
+     * @return \stdClass[] With id, number, raw and max.
+     */
+    private static function marks(int $sessionid, int $attemptid): array {
+        global $DB;
+        $session = $DB->get_record('local_icpro_session', ['id' => $sessionid], 'id, attemptid, result');
+        if ($session && (int) $session->attemptid === $attemptid) {
+            return json_decode((string) $session->result) ?: [];
+        }
+        // The learner went on in the same session, which knows the last attempt only.
+        $fields = 'id, subcontent, rawscore, maxscore';
+        $rows = $DB->get_records('h5pactivity_attempts_results', ['attemptid' => $attemptid], 'id', $fields);
+        $parts = array_filter($rows, fn($row) => (string) $row->subcontent !== '');
+        return array_values(array_map(fn($row) => (object) ['id' => (string) $row->subcontent, 'number' => 0,
+            'raw' => (int) $row->rawscore, 'max' => (int) $row->maxscore], $parts ?: $rows));
+    }
+
+    /**
+     * Marks with the grades a teacher has given for open answers.
+     *
+     * @param \stdClass $config
+     * @param int $attemptid
+     * @param \stdClass[] $items With id, raw and max.
+     * @return \stdClass[]
+     */
+    public static function with_grades(\stdClass $config, int $attemptid, array $items): array {
+        global $DB;
+        $where = 'attemptid = ? AND timegraded > 0';
+        $grades = $DB->get_records_select_menu(self::TABLE, $where, [$attemptid], '', 'subcontent, scaled');
+        $weight = rubric::from_json($config->rubric)->max() ?: self::POINTS;
+        foreach ($items as $item) {
+            $scaled = $grades[$item->id === '' ? 'all' : $item->id] ?? null;
+            if ($scaled !== null) {
+                $item->max = $item->max ?: $weight;
+                $item->raw = round((float) $scaled * $item->max);
+            }
+        }
+        return $items;
+    }
+
+    /**
      * Points of an attempt from the marks of the questions and the manual grades.
      *
      * @param \cm_info $cm
@@ -144,25 +216,12 @@ class rubric_grader {
     private static function update_attempt(\cm_info $cm, \stdClass $answer): void {
         global $DB;
         $config = config::get($cm->id);
-        $items = json_decode((string) $DB->get_field('local_icpro_session', 'result', ['id' => $answer->sessionid]), true) ?: [];
-        $grades = $DB->get_records_menu(
-            self::TABLE,
-            ['sessionid' => $answer->sessionid, 'attemptid' => $answer->attemptid],
-            '',
-            'subcontent, scaled'
-        );
-        $weight = rubric::from_json($config->rubric)->max() ?: self::POINTS;
+        $marks = self::marks((int) $answer->sessionid, (int) $answer->attemptid);
+        $items = self::with_grades($config, (int) $answer->attemptid, $marks);
         $groups = [];
         foreach ($items as $item) {
-            $scaled = $grades[$item['id'] === '' ? 'all' : $item['id']] ?? null;
-            $max = (float) $item['max'];
-            $raw = (float) $item['raw'];
-            if ($scaled !== null) {
-                $max = $max ?: $weight;
-                $raw = round((float) $scaled * $max);
-            }
-            $groups[$item['number']][0] = ($groups[$item['number']][0] ?? 0) + $raw;
-            $groups[$item['number']][1] = ($groups[$item['number']][1] ?? 0) + $max;
+            $groups[$item->number][0] = ($groups[$item->number][0] ?? 0) + $item->raw;
+            $groups[$item->number][1] = ($groups[$item->number][1] ?? 0) + $item->max;
         }
         if (!$groups) {
             return;

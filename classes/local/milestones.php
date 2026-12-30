@@ -36,8 +36,16 @@ class milestones {
      * @param string $subcontent Id of the part, or an empty text for the whole activity.
      * @param float|null $scaled Result from 0 to 1.
      * @param float|null $watched Watched share of a video from 0 to 1.
+     * @param int $length Length of the video in seconds, 0 when it is not known.
      */
-    public static function reached(int $cmid, int $userid, string $subcontent, ?float $scaled, ?float $watched = null): void {
+    public static function reached(
+        int $cmid,
+        int $userid,
+        string $subcontent,
+        ?float $scaled,
+        ?float $watched = null,
+        int $length = 0
+    ): void {
         global $DB;
         // The name "all" stands for the whole: a column that must not be empty cannot hold an empty text on every database.
         $key = ['cmid' => $cmid, 'userid' => $userid, 'subcontent' => $subcontent === '' ? 'all' : $subcontent];
@@ -45,6 +53,7 @@ class milestones {
         $best = [
             'scaled' => max((float) ($row->scaled ?? 0), min(1, max(0, $scaled ?? 0))),
             'watched' => max((float) ($row->watched ?? 0), min(1, max(0, $watched ?? 0))),
+            'length' => max((int) ($row->length ?? 0), $length),
         ];
         if (!$row) {
             try {
@@ -53,9 +62,48 @@ class milestones {
                 // A second request of the same learner was faster; the next event brings the value again.
                 debugging('Milestone was stored by another request.', DEBUG_DEVELOPER);
             }
-        } else if ($best['scaled'] > (float) $row->scaled || $best['watched'] > (float) $row->watched) {
+        } else if (
+            $best['scaled'] > (float) $row->scaled || $best['watched'] > (float) $row->watched
+                || $best['length'] > (int) $row->length
+        ) {
             $DB->update_record(self::TABLE, (object) (['id' => $row->id, 'timemodified' => time()] + $best));
         }
+    }
+
+    /**
+     * Length of a video as the learner reported it before, or as most others did. Nobody gets far with a wrong length.
+     *
+     * @param int $cmid
+     * @param int $userid
+     * @param string $subcontent
+     * @return int Seconds, 0 when it is not known.
+     */
+    public static function usual_length(int $cmid, int $userid, string $subcontent): int {
+        global $DB;
+        $rows = $DB->get_records_select_menu(
+            self::TABLE,
+            'cmid = ? AND subcontent = ? AND length > 0',
+            [$cmid, $subcontent === '' ? 'all' : $subcontent],
+            'id',
+            'userid, length',
+            0,
+            500
+        );
+        $own = (int) ($rows[$userid] ?? 0);
+        unset($rows[$userid]);
+        sort($rows);
+        // Players round the last second differently.
+        return max($own, count($rows) < 3 ? 0 : (int) floor(0.95 * $rows[intdiv(count($rows), 2)]));
+    }
+
+    /**
+     * The activity has a new package or new settings, so its video may have another length.
+     *
+     * @param int $cmid
+     */
+    public static function forget_lengths(int $cmid): void {
+        global $DB;
+        $DB->set_field(self::TABLE, 'length', 0, ['cmid' => $cmid]);
     }
 
     /**

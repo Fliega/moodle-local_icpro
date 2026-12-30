@@ -115,3 +115,15 @@ function local_icpro_pluginfile($course, $cm, $context, $filearea, $args, $force
     }
     send_stored_file($file, 0, 0, $forcedownload, $options);
 }
+
+/**
+ * A course is deleted. Moodle sends no event for its activities then.
+ *
+ * @param stdClass $course
+ */
+function local_icpro_pre_course_delete($course) {
+    global $DB;
+    foreach ($DB->get_fieldset_select('course_modules', 'id', 'course = ?', [$course->id]) as $cmid) {
+        \local_icpro\local\config::delete((int) $cmid);
+    }
+}

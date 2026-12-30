@@ -28,6 +28,7 @@ require('../../config.php');
 
 $id = required_param('id', PARAM_INT);
 $token = required_param('token', PARAM_ALPHANUM);
+$item = optional_param('item', 0, PARAM_INT);
 $subcontent = optional_param('subcontent', '', PARAM_ALPHANUMEXT);
 
 [$course, $cm] = get_course_and_cm_from_cmid($id, 'h5pactivity');
@@ -36,5 +37,5 @@ require_login($course, false, $cm, false, true);
 require_sesskey();
 require_capability('mod/h5pactivity:view', $cm->context);
 
-\local_icpro\gradebook\recordings::store($cm, $token, $subcontent, $_FILES['recording'] ?? []);
+\local_icpro\gradebook\recordings::store($cm, $token, $item, $subcontent, $_FILES['recording'] ?? []);
 echo json_encode(['stored' => true]);

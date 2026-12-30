@@ -39,8 +39,8 @@ class package_store {
         $list = [];
         foreach (get_fast_modinfo($course)->get_instances_of('h5pactivity') as $cm) {
             if (has_capability('moodle/course:manageactivities', $cm->context) && !$cm->deletioninprogress) {
-                $list['a' . $cm->id] = (object) ['key' => 'a' . $cm->id, 'name' => $cm->get_formatted_name(), 'type' => 'activity',
-                    'url' => $cm->url];
+                $list['a' . $cm->id] = (object) ['key' => 'a' . $cm->id, 'type' => 'activity',
+                    'name' => $cm->get_formatted_name(['escape' => false]), 'url' => $cm->url];
             }
         }
         $context = \context_course::instance($course->id);
@@ -60,7 +60,7 @@ class package_store {
                         || has_capability('moodle/contentbank:manageanycontent', $context)
                 ) {
                     $list['c' . $row->id] = (object) ['key' => 'c' . $row->id, 'type' => 'bank',
-                        'name' => format_string($row->name, true, ['context' => $context]),
+                        'name' => format_string($row->name, true, ['context' => $context, 'escape' => false]),
                         'url' => new \moodle_url('/contentbank/view.php', ['id' => $row->id])];
                 }
             }
@@ -128,6 +128,7 @@ class package_store {
             'filearea' => 'package', 'itemid' => 0, 'filepath' => '/', 'filename' => $file->get_filename()], $file);
         $cm = get_coursemodule_from_id('h5pactivity', $cmid, 0, false, MUST_EXIST);
         $DB->set_field('h5pactivity', 'timemodified', time(), ['id' => $cm->instance]);
+        \local_icpro\local\milestones::forget_lengths($cmid);
         rebuild_course_cache((int) $cm->course, true);
     }
 

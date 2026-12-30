@@ -77,6 +77,7 @@ class observer {
      */
     public static function module_updated(\core\event\base $event): void {
         $cmid = (int) $event->contextinstanceid;
+        milestones::forget_lengths($cmid);
         if (config::get($cmid)->embedded) {
             \local_icpro\gradebook\embedded_sync::settings_changed($cmid);
         }

@@ -29,6 +29,9 @@ use local_icpro\shield\content_tree;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class wcag_fixer {
+    /** @var int Pictures and recordings in one request to the model. */
+    private const SUGGESTIONS = 20;
+
     /** @var float Contrast that WCAG 2.2 AA asks for in normal text. */
     private const CONTRAST = 4.5;
 
@@ -326,8 +329,10 @@ class wcag_fixer {
         $content = package::read($file);
         $client = new ai_client();
         $drafts = ['alts' => [], 'captions' => []];
-        foreach (self::check($content->params, $content->library) as $problem) {
-            $media = $problem->path === '' ? null : self::media($file, $problem->path);
+        ai_builder::count_job();
+        $problems = array_filter(self::check($content->params, $content->library), fn($problem) => $problem->path !== '');
+        foreach (array_slice($problems, 0, self::SUGGESTIONS) as $problem) {
+            $media = self::media($file, $problem->path);
             if (!$media) {
                 continue;
             }
@@ -366,7 +371,8 @@ class wcag_fixer {
         $zip = new \ZipArchive();
         $zip->open($folder . '/package.zip');
         $path = preg_replace('/#tmp$/', '', $path);
-        $data = $zip->getFromName('content/' . $path);
+        $stat = $zip->statName('content/' . $path);
+        $data = $stat && $stat['size'] <= self::MAXRECORDING ? $zip->getFromName('content/' . $path) : false;
         $zip->close();
         if ($data === false) {
             return null;

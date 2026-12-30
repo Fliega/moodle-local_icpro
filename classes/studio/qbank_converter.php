@@ -260,7 +260,7 @@ class qbank_converter {
                 $questions[] = self::xml_choice(
                     $title,
                     (string) ($node->params->question ?? ''),
-                    array_map(fn($answer) => (string) ($answer->text ?? ''), $answers),
+                    array_map(fn($answer) => self::safe((string) ($answer->text ?? '')), $answers),
                     array_keys(array_filter($answers, fn($answer) => !empty($answer->correct)))
                 );
             } else if ($node->library === 'H5P.TrueFalse') {
@@ -295,6 +295,16 @@ class qbank_converter {
     }
 
     /**
+     * HTML of a package without scripts. H5P cleans it when it shows it, but the question bank does not.
+     *
+     * @param string $html
+     * @return string
+     */
+    private static function safe(string $html): string {
+        return $html === '' ? '' : clean_text($html, FORMAT_HTML);
+    }
+
+    /**
      * One question in Moodle XML.
      *
      * @param string $type
@@ -306,7 +316,7 @@ class qbank_converter {
     private static function xml(string $type, string $name, string $html, string $rest): string {
         $name = \core_text::substr(question::text($name), 0, 250);
         return "<question type=\"$type\"><name><text>" . self::cdata($name) . '</text></name><questiontext format="html"><text>'
-            . self::cdata($html) . '</text></questiontext>' . $rest . '</question>';
+            . self::cdata(self::safe($html)) . '</text></questiontext>' . $rest . '</question>';
     }
 
     /**
@@ -507,7 +517,9 @@ class qbank_converter {
         global $CFG;
         require_once($CFG->dirroot . '/course/modlib.php');
         require_once($CFG->dirroot . '/mod/quiz/locallib.php');
-        require_capability('mod/quiz:addinstance', \context_course::instance($course->id));
+        $context = \context_course::instance($course->id);
+        require_capability('moodle/course:manageactivities', $context);
+        require_capability('mod/quiz:addinstance', $context);
         [$module, , , , $data] = prepare_new_moduleinfo_data($course, 'quiz', 0);
         $settings = (array) get_config('quiz');
         foreach ($settings as $key => $value) {

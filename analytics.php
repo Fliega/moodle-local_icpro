@@ -60,7 +60,7 @@ $parts = \local_icpro\local\remediation::parts($cm->id);
 $videos = [];
 foreach (heatmap_engine::all($cm) as $part => $map) {
     $videos[] = [
-        'name' => $parts[$part] ?? $cm->get_formatted_name(),
+        'name' => $parts[$part] ?? $cm->get_formatted_name(['escape' => false]),
         'viewers' => $map['viewers'],
         'length' => heatmap_engine::clock($map['length']),
         'middle' => heatmap_engine::clock(intdiv($map['length'], 2)),

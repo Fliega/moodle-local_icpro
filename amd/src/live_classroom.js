@@ -187,6 +187,12 @@ export const host = (liveid, back) => {
             window.location.href = back;
             return;
         }
+        if (name === 'question') {
+            // Before anything that waits for the network: the clock would end the question with the time of the last one.
+            const complete = state.players && state.answered >= state.players;
+            deadline = complete ? 0 : Date.now() + 1000 * state.left;
+            total = state.seconds;
+        }
         const key = `${name}-${state.position}`;
         if (name === 'lobby') {
             await names(state.ranking);
@@ -212,15 +218,8 @@ export const host = (liveid, back) => {
                 next.textContent = await getString(labels[name], 'local_icpro');
             }
         }
-        if (name === 'question') {
-            deadline = Date.now() + 1000 * state.left;
-            total = state.seconds;
-        }
         region('count').textContent = await getString(name === 'question' ? 'live_answered' : 'live_playercount', 'local_icpro',
             {answered: state.answered, players: state.players});
-        if (name === 'question' && state.players && state.answered >= state.players) {
-            deadline = 0;
-        }
     };
 
     const refresh = poll({liveid, host: true}, region('problem'), show);

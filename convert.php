@@ -55,7 +55,7 @@ if ($action !== '') {
         if ($action === 'print') {
             $answers = optional_param('answers', 0, PARAM_BOOL);
             $variant = min(9999, max(1, optional_param('variant', 1, PARAM_INT)));
-            $name = html_entity_decode($packages[$key]->name, ENT_QUOTES, 'UTF-8');
+            $name = $packages[$key]->name;
             $pdf = pdf_exporter::create(package_store::file($key), $name, $answers, $variant);
             send_file(
                 $pdf,
@@ -82,7 +82,7 @@ if ($action !== '') {
             redirect(new moodle_url('/contentbank/view.php', ['id' => $content->get_id()]), $text);
         } else if ($action === 'bank' || $action === 'quiz') {
             if ($action === 'quiz') {
-                $name = html_entity_decode($packages[$key]->name, ENT_QUOTES, 'UTF-8');
+                $name = $packages[$key]->name;
                 [$cmid, $ids, $left] = qbank_converter::to_quiz(package_store::file($key), $course, $name);
                 $url = new moodle_url('/mod/quiz/edit.php', ['cmid' => $cmid]);
             } else {
@@ -116,11 +116,11 @@ echo $OUTPUT->render_from_template('local_icpro/convert', [
     'action' => $base->out(false),
     'courseid' => $course->id,
     'sesskey' => sesskey(),
-    'packages' => $menu(array_map(fn($package) => html_entity_decode($package->name, ENT_QUOTES, 'UTF-8'), $packages)),
+    'packages' => $menu(array_map(fn($package) => $package->name, $packages)),
     'haspackages' => (bool) $packages,
-    'sources' => $menu(array_map(fn($name) => html_entity_decode($name, ENT_QUOTES, 'UTF-8'), $sources), $categoryid),
+    'sources' => $menu(array_map(fn($name) => $name, $sources), $categoryid),
     'hassources' => $sources && has_capability('moodle/contentbank:upload', $context),
-    'targets' => $menu(array_map(fn($name) => html_entity_decode($name, ENT_QUOTES, 'UTF-8'), $targets)),
+    'targets' => $menu(array_map(fn($name) => $name, $targets)),
     'hastargets' => (bool) $targets,
     'canquiz' => has_capability('mod/quiz:addinstance', $context),
     'category' => $categoryid,

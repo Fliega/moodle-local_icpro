@@ -89,6 +89,24 @@ class user_data {
         }
         // Sessions that never led to a submission.
         $DB->delete_records_select('local_icpro_session', 'timesubmitted = 0 AND timemodified < ?', [time() - 30 * DAYSECS]);
+        // Recordings of attempts that were never handed in.
+        $rows = $DB->get_records_sql('SELECT s.id, s.cmid
+              FROM {local_icpro_submission} s
+         LEFT JOIN {local_icpro_session} e ON e.id = s.sessionid AND e.state = ?
+             WHERE s.attemptid = 0 AND e.id IS NULL AND s.timecreated < ?', [session::OPEN, time() - DAYSECS]);
+        foreach ($rows as $row) {
+            $context = \context_module::instance($row->cmid, IGNORE_MISSING);
+            if ($context) {
+                get_file_storage()->delete_area_files($context->id, 'local_icpro', 'recording', $row->id);
+            }
+            $DB->delete_records('local_icpro_submission', ['id' => $row->id]);
+        }
+        // Activities that went away without a message.
+        foreach (['config', ...self::TABLES, 'live'] as $table) {
+            $gone = $DB->get_fieldset_sql("SELECT DISTINCT t.cmid FROM {local_icpro_$table} t
+                LEFT JOIN {course_modules} cm ON cm.id = t.cmid WHERE cm.id IS NULL");
+            array_map(fn($cmid) => config::delete((int) $cmid), $gone);
+        }
         \local_icpro\live\session_manager::end_forgotten();
     }
 }

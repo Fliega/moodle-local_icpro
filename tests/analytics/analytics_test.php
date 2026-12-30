@@ -126,18 +126,51 @@ final class analytics_test extends \advanced_testcase {
     }
 
     /**
-     * Nobody can have watched more than time allows.
+     * Nobody can have watched more than time allows, and only videos of the activity count.
      */
     public function test_watched_share_is_limited(): void {
-        $cm = $this->generator->activity(
-            $this->course,
-            $this->generator->question_set([$this->generator->choice('q')]),
-            ['telemetry' => 1]
-        );
+        global $DB;
+        $video = $this->generator->part('H5P.InteractiveVideo', ['interactiveVideo' => ['assets' => ['interactions' => [
+            ['duration' => ['from' => 190, 'to' => 200]]]]]], 'v');
+        $questions = [$this->generator->choice('q'), $video];
+        $cm = $this->generator->activity($this->course, $this->generator->question_set($questions), ['telemetry' => 1]);
         $config = config::get($cm->id);
-        $session = session::open($config, (int) $this->student->id);
-        telemetry::record($config, $session, [(object) ['type' => 'watched', 'time' => 1000, 'max' => 1000]]);
-        $this->assertFalse(milestones::has_reached($cm->id, (int) $this->student->id, '', 0, 0.5));
+        $student = (int) $this->student->id;
+        $id = session::open($config, $student)->id;
+        $watched = function (int $seconds, int $length, int $age, string $part = 'v') use ($DB, $config, $cm, $id): void {
+            $DB->set_field('local_icpro_session', 'timecreated', time() - $age, ['id' => $id]);
+            $event = (object) ['type' => 'watched', 'subcontent' => $part, 'time' => $seconds, 'max' => $length];
+            telemetry::record($config, session::by_id($cm->id, $id), [$event]);
+        };
+        $watched(1000, 1000, 0);
+        $this->assertFalse(milestones::has_reached($cm->id, $student, 'v', 0, 0.5));
+        // A length shorter than the last question of the video, or than the one told before, is not believed.
+        $watched(10, 10, 0);
+        $this->assertFalse(milestones::has_reached($cm->id, $student, 'v', 0, 0.06));
+        foreach (['q', 'made-up', ''] as $part) {
+            $watched(1000, 1000, 5000, $part);
+        }
+        $this->assertSame(1, $DB->count_records('local_icpro_progress'));
+        $watched(900, 1000, 5000);
+        $this->assertTrue(milestones::has_reached($cm->id, $student, 'v', 0, 0.9));
+    }
+
+    /**
+     * A session with thousands of jumps, or a time that cannot be, does not slow the chart down or stretch it.
+     */
+    public function test_heatmap_with_nonsense(): void {
+        $sessions = [];
+        foreach ([1, 2, 3] as $userid) {
+            for ($i = 0; $i < 3000; $i++) {
+                $sessions[$userid][] = (object) ['userid' => $userid, 'verb' => $i % 2 ? 'paused' : 'played',
+                    'mediatime' => $i % 2 ? 600 : 0, 'response' => ''];
+            }
+        }
+        $sessions[4] = [(object) ['userid' => 4, 'verb' => 'played', 'mediatime' => 86400, 'response' => '']];
+        $start = microtime(true);
+        $map = heatmap_engine::summarise($sessions);
+        $this->assertLessThan(1, microtime(true) - $start);
+        $this->assertSame([600, 4500, 4497], [$map['length'], $map['bars'][0]['views'], $map['bars'][0]['again']]);
     }
 
     /**
