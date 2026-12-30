@@ -204,7 +204,7 @@ class restore_local_icpro_plugin extends restore_local_plugin {
         $row->graderid = $row->graderid ? (int) $this->get_mappingid('user', $row->graderid) : 0;
         $row->scaled = $row->scaled === null ? null : min(1, max(0, (float) $row->scaled));
         $id = $DB->insert_record('local_icpro_submission', $row);
-        $this->set_mapping('local_icpro_submission', $old, $id, true);
+        $this->waiting['recording'][$old] = $id;
         $this->waiting['submission'][$id] = $row->attemptid;
     }
 
@@ -231,13 +231,6 @@ class restore_local_icpro_plugin extends restore_local_plugin {
         $row->userid = (int) $this->get_mappingid('user', $row->userid);
         $row->cmid = $this->task->get_moduleid();
         return $row->userid ? $row : null;
-    }
-
-    /**
-     * Files of the recordings.
-     */
-    protected function after_execute_module() {
-        $this->add_related_files('local_icpro', 'recording', 'local_icpro_submission');
     }
 
     /**
@@ -280,6 +273,11 @@ class restore_local_icpro_plugin extends restore_local_plugin {
                 $DB->set_field('local_icpro_' . $table, 'attemptid', $new, ['id' => $id]);
             }
         }
+        // Files need the old and the new context. Both are unknown while the settings of the module are read.
+        foreach ($this->waiting['recording'] ?? [] as $old => $new) {
+            $this->set_mapping('local_icpro_submission', $old, $new, true);
+        }
+        $this->add_related_files('local_icpro', 'recording', 'local_icpro_submission');
         $this->restore_blueprint($cmid);
         $this->restore_embedded($cmid);
     }

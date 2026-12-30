@@ -73,16 +73,34 @@ class random {
     }
 
     /**
-     * Secret of the site. Without it, the numbers on the page would be enough to find the seed by trying.
+     * Secret of the site, so that nobody can calculate the numbers of an attempt from its seed.
      *
      * @return string
      */
     private static function secret(): string {
-        $secret = (string) get_config('local_icpro', 'secret');
-        if ($secret === '') {
-            $secret = random_string(40);
-            set_config('secret', $secret, 'local_icpro');
+        return (string) (get_config('local_icpro', 'secret') ?: self::create_secret());
+    }
+
+    /**
+     * Create the secret once. Attempts are marked with it later, so two requests must never get different ones.
+     *
+     * @return string
+     */
+    public static function create_secret(): string {
+        global $DB;
+        $lock = \core\lock\lock_config::get_lock_factory('local_icpro')->get_lock('secret', 15);
+        if (!$lock) {
+            throw new \moodle_exception('error_busy', 'local_icpro');
         }
-        return $secret;
+        try {
+            $secret = $DB->get_field('config_plugins', 'value', ['plugin' => 'local_icpro', 'name' => 'secret']);
+            if (!$secret) {
+                $secret = random_string(64);
+                set_config('secret', $secret, 'local_icpro');
+            }
+            return $secret;
+        } finally {
+            $lock->release();
+        }
     }
 }

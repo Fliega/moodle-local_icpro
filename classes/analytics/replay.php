@@ -83,7 +83,9 @@ class replay {
                 'text' => get_string('verb_' . $row->verb, 'local_icpro'),
                 'part' => $row->subcontent ? ($parts[$row->subcontent] ?? '') : '',
                 'detail' => str_replace('[,]', '; ', $detail),
-                'score' => $row->maxscore ? "$row->rawscore / $row->maxscore" : '',
+                'score' => (float) $row->maxscore
+                    ? format_float((float) $row->rawscore, 2, true, true) . ' / ' . format_float((float) $row->maxscore, 2, true, true)
+                    : '',
             ];
         }
         foreach ($DB->get_records('local_icpro_integrity', ['sessionid' => $id], 'timecreated, id') as $row) {

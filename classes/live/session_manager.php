@@ -412,13 +412,13 @@ class session_manager {
     public static function player_state(\stdClass $live, int $userid): array {
         global $DB;
         $player = $DB->get_record('local_icpro_live_player', ['liveid' => $live->id, 'userid' => $userid]);
-        $state = ['joined' => (bool) $player, 'answered' => false, 'points' => 0, 'score' => 0, 'rank' => 0];
+        $state = ['joined' => (bool) $player, 'answered' => 0, 'points' => 0, 'score' => 0, 'rank' => 0];
         if (!$player) {
             return $state;
         }
         $answer = $DB->get_record('local_icpro_live_answer', ['liveid' => $live->id, 'userid' => $userid,
             'position' => $live->position]);
-        $state['answered'] = (bool) $answer;
+        $state['answered'] = (int) (bool) $answer;
         if ($live->state >= self::REVEAL) {
             $state['points'] = (int) ($answer->points ?? 0);
             $state['score'] = (int) $player->score;

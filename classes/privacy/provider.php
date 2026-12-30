@@ -200,6 +200,7 @@ class provider implements
      * @return \stdClass
      */
     private static function readable(\stdClass $row): \stdClass {
+        $row = clone $row;
         unset($row->id);
         foreach ((array) $row as $name => $value) {
             if ((str_starts_with($name, 'time') || $name === 'nextreview') && $value) {

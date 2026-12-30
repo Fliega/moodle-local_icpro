@@ -142,8 +142,8 @@ class qbank_converter {
             case 'numerical':
                 $answers = array_filter($question->answers, fn($answer) => (float) $answer->fraction > 0.99999
                     && $answer->answer !== '*');
-                $texts = array_map(fn($answer) => self::gap((string) $answer->answer), $answers);
-                return $texts ? h5p_factory::blanks($plain, ['<p>*' . implode('/', $texts) . '*</p>'], $question->name) : null;
+                $gap = self::gap($answers);
+                return $gap === '' ? null : h5p_factory::blanks($plain, ["<p>*$gap*</p>"], $question->name);
             case 'gapselect':
             case 'ddwtos':
                 return self::convert_gaps($question);
@@ -169,13 +169,16 @@ class qbank_converter {
     }
 
     /**
-     * Answer inside of a gap. The signs have a meaning there.
+     * Answers as the text of a gap.
      *
-     * @param string $text
-     * @return string
+     * The signs for alternatives, tips and the end of a gap cannot be written as text, so answers with them are left out.
+     *
+     * @param \question_answer[] $answers
+     * @return string Empty when no answer is left.
      */
-    private static function gap(string $text): string {
-        return s(str_replace(['*', '/', ':'], ['', '//', '-'], trim($text)));
+    private static function gap(array $answers): string {
+        $texts = array_map(fn($answer) => trim((string) $answer->answer), $answers);
+        return implode('/', array_map('s', array_filter($texts, fn($text) => $text !== '' && !preg_match('~[*/:]~', $text))));
     }
 
     /**
@@ -360,15 +363,8 @@ class qbank_converter {
      */
     private static function cloze(string $html, bool $case): string {
         return preg_replace_callback('/\*([^*]+)\*/', function (array $match) use ($case): string {
-            $gap = preg_replace(
-                '/:.*$/s',
-                '',
-                str_replace('//', "\x01", html_entity_decode($match[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'))
-            );
-            $answers = array_map(
-                fn($text) => '=' . preg_replace('/([}#~\/\\\\"])/', '\\\\$1', trim(str_replace("\x01", '/', $text))),
-                explode('/', $gap)
-            );
+            $gap = preg_replace('/:.*$/s', '', html_entity_decode($match[1], ENT_QUOTES | ENT_HTML5, 'UTF-8'));
+            $answers = array_map(fn($text) => '=' . preg_replace('/([}#~\\\\"])/', '\\\\$1', trim($text)), explode('/', $gap));
             return '{1:' . ($case ? 'SHORTANSWER_C' : 'SHORTANSWER') . ':' . s(implode('~', $answers)) . '}';
         }, $html);
     }
