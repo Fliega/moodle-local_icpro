@@ -173,6 +173,7 @@ $string['formula_unknown'] = 'There is no function with the name {$a}.';
 $string['formula_values'] = 'The function {$a} got the wrong number or kind of values.';
 $string['formulas'] = 'Numbers from formulas';
 $string['formulas_help'] = 'Texts may hold formulas such as {{a = rand(2, 9)}} and {{a * 3}}. Every learner gets other numbers.';
+$string['formulas_off'] = 'This H5P contains formulas, but "Numbers from formulas" is switched off. Learners see the formulas instead of numbers.';
 $string['fullscreenback'] = 'Back to full screen';
 $string['fullscreenleft'] = 'You have left full screen';
 $string['fullscreenleft_text'] = 'This was recorded. Your answers are safe. Go back to full screen to continue.';

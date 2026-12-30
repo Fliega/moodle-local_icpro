@@ -162,6 +162,27 @@ class package {
     }
 
     /**
+     * Look at the formulas of a package.
+     *
+     * @param \stored_file $file
+     * @return array Whether a text defines a number, and the first problem or an empty text.
+     */
+    public static function formulas(\stored_file $file): array {
+        try {
+            $content = self::read($file);
+        } catch (\moodle_exception $e) {
+            return [false, ''];
+        }
+        $defined = (bool) preg_match('/\{\{#?\s*[A-Za-z_]\w*\s*=(?!=)/', json_encode($content->params, JSON_UNESCAPED_UNICODE));
+        try {
+            (new \local_icpro\shield\formula_engine(1))->apply($content->params, $content->library);
+        } catch (\local_icpro\shield\formula_exception $e) {
+            return [$defined, $e->getMessage()];
+        }
+        return [$defined, ''];
+    }
+
+    /**
      * Copy of a package with other parameters.
      *
      * @param \stored_file $file

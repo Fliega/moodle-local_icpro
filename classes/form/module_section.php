@@ -189,13 +189,28 @@ class module_section {
             $errors['icpro_sebkeys'] = get_string('error_sebkeys', 'local_icpro');
         }
         if ($data['icpro_poolmode']) {
-            $errors += self::validate_pool($data);
-        } else if ($data['icpro_shield']) {
-            $file = self::package_from_draft((int) ($data['packagefile'] ?? 0));
-            $problems = $file ? package::shield_problems($file) : [];
-            if ($problems) {
-                $errors['icpro_shield'] = get_string('error_shieldtype', 'local_icpro', implode(', ', $problems));
-            }
+            return $errors + self::validate_pool($data);
+        }
+        $file = self::package_from_draft((int) ($data['packagefile'] ?? 0));
+        return $file ? $errors + self::validate_package($data, $file) : $errors;
+    }
+
+    /**
+     * Check the package of the activity.
+     *
+     * @param array $data
+     * @param \stored_file $file
+     * @return string[]
+     */
+    private static function validate_package(array $data, \stored_file $file): array {
+        $errors = [];
+        $problems = $data['icpro_shield'] ? package::shield_problems($file) : [];
+        if ($problems) {
+            $errors['icpro_shield'] = get_string('error_shieldtype', 'local_icpro', implode(', ', $problems));
+        }
+        [, $problem] = !empty($data['icpro_formulas']) ? package::formulas($file) : [false, ''];
+        if ($problem !== '') {
+            $errors['icpro_formulas'] = $problem;
         }
         return $errors;
     }
@@ -279,8 +294,22 @@ class module_section {
         config::save($cmid, $values);
         if ($data->modulename === 'h5pactivity') {
             pool::choose($cmid, (array) $ids);
+            self::warn_about_formulas($cmid);
         } else {
             \local_icpro\gradebook\embedded_sync::settings_changed($cmid);
+        }
+    }
+
+    /**
+     * Learners would read the formulas themselves while the setting is off.
+     *
+     * @param int $cmid
+     */
+    private static function warn_about_formulas(int $cmid): void {
+        $config = config::get($cmid);
+        $file = $config->formulas || $config->poolmode ? null : package::of_activity($cmid);
+        if ($file && package::formulas($file)[0]) {
+            \core\notification::warning(get_string('formulas_off', 'local_icpro'));
         }
     }
 }

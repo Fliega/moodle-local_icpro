@@ -22,7 +22,7 @@
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import {call} from 'local_icpro/queue';
-import {get_string as getString} from 'core/str';
+import {text as textOf} from 'local_icpro/texts';
 
 const STRICT = 2;
 const SEB = 3;
@@ -155,7 +155,7 @@ const visibilityChanged = () => {
 /**
  * Full screen was left: cover the questions until it is back.
  */
-const fullscreenChanged = async() => {
+const fullscreenChanged = () => {
     if (finished || !started || !wantsFullscreen()) {
         return;
     }
@@ -165,9 +165,9 @@ const fullscreenChanged = async() => {
         return;
     }
     report('fullscreenexit');
-    overlay.querySelector('[data-region="icpro-overlay-title"]').textContent = await getString('fullscreenleft', 'local_icpro');
-    overlay.querySelector('[data-region="icpro-overlay-text"]').textContent = await getString('fullscreenleft_text', 'local_icpro');
-    overlay.querySelector('[data-action="icpro-start"]').textContent = await getString('fullscreenback', 'local_icpro');
+    overlay.querySelector('[data-region="icpro-overlay-title"]').textContent = textOf('fullscreenleft');
+    overlay.querySelector('[data-region="icpro-overlay-text"]').textContent = textOf('fullscreenleft_text');
+    overlay.querySelector('[data-action="icpro-start"]').textContent = textOf('fullscreenback');
     overlay.hidden = false;
     overlay.querySelector('[data-action="icpro-start"]').focus();
 };

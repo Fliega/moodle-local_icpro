@@ -21,7 +21,7 @@
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import {get_string as getString} from 'core/str';
+import {load as loadTexts, text as textOf} from 'local_icpro/texts';
 import Pending from 'core/pending';
 import * as Queue from 'local_icpro/queue';
 import * as Lockdown from 'local_icpro/lockdown';
@@ -68,13 +68,13 @@ const announceHeight = () => {
  *
  * @param {string} name saved, offline, login or failed.
  */
-const showStatus = async(name) => {
+const showStatus = (name) => {
     const chip = region('status');
     if (!chip || chip.dataset.status === name) {
         return;
     }
     chip.dataset.status = name;
-    region('status-text').textContent = await getString('status_' + name, 'local_icpro');
+    region('status-text').textContent = textOf('status_' + name);
 };
 
 /**
@@ -183,7 +183,7 @@ const start = async(index) => {
         }
         holder.classList.add('icpro-ready');
     } else {
-        showMessage(await getString('error_start', 'local_icpro'), 'danger');
+        showMessage(textOf('error_start'), 'danger');
     }
     pending.resolve();
 };
@@ -211,9 +211,9 @@ const attachRecorders = (index) => {
                 if (answer.error) {
                     throw new Error(answer.error);
                 }
-                showMessage(await getString('recordingsaved', 'local_icpro'), 'success');
+                showMessage(textOf('recordingsaved'), 'success');
             } catch (error) {
-                showMessage(await getString('recordingfailed', 'local_icpro', error.message), 'danger');
+                showMessage(textOf('recordingfailed', error.message), 'danger');
             }
         });
     });
@@ -370,8 +370,8 @@ const showResult = async(answer) => {
     region('result-ring').hidden = open;
     const key = {hidden: 'result_hidden', preview: 'result_preview'}[answer.status]
         || (answer.waiting ? 'result_waiting' : 'result_points');
-    region('result-text').textContent = await getString(answer.max || key === 'result_hidden' ? key : 'result_open',
-        'local_icpro', {raw: answer.raw, max: answer.max, open: answer.waiting});
+    region('result-text').textContent = textOf(answer.max || key === 'result_hidden' ? key : 'result_open',
+        {raw: answer.raw, max: answer.max, open: answer.waiting});
     action('again').hidden = answer.left === 0;
     panel.hidden = false;
     region('items').hidden = true;
@@ -411,7 +411,7 @@ const ask = async() => {
         const empty = parts.filter((part) => !String(part.result.response || '').replaceAll('[,]', '').trim());
         return sum + (parts.length ? empty.length : 1);
     }, 0);
-    region('confirm-text').textContent = await getString(open ? 'handin_open' : 'handin_sure', 'local_icpro', open);
+    region('confirm-text').textContent = textOf(open ? 'handin_open' : 'handin_sure', open);
     region('confirm').hidden = false;
     action('submit').hidden = true;
     action('confirm').focus();
@@ -443,7 +443,7 @@ const show = async(index) => {
     if (action('previous')) {
         action('previous').disabled = index === 0;
         action('next').disabled = index === config.items.length - 1;
-        region('position').textContent = await getString('itemof', 'local_icpro', {number: index + 1, count: config.items.length});
+        region('position').textContent = textOf('itemof', {number: index + 1, count: config.items.length});
     }
     await start(index);
     const frame = frames[index];
@@ -515,7 +515,7 @@ const handleQueue = async(name, entry, detail) => {
                 showMessage('');
                 showResult(detail);
             } else {
-                showMessage(await getString(detail.status === 'preview' ? 'result_preview' : 'attemptsaved', 'local_icpro',
+                showMessage(textOf(detail.status === 'preview' ? 'result_preview' : 'attemptsaved',
                     {raw: detail.raw, max: detail.max}), 'success');
                 setTimeout(() => showMessage(''), 6000);
             }
@@ -524,13 +524,14 @@ const handleQueue = async(name, entry, detail) => {
     }
     if (name === 'login') {
         showStatus('login');
-        showMessage(await getString('loginended', 'local_icpro'), 'warning');
+        showMessage(textOf('loginended'), 'warning');
         return;
     }
     if (name === 'waiting') {
         showStatus('offline');
-        if (own) {
-            showMessage(await getString('waitingtosend', 'local_icpro'), 'warning');
+        // An earlier request can block the way for the answers, so the entry does not have to be the own one.
+        if (own || (finished && config.single)) {
+            showMessage(textOf('waitingtosend'), 'warning');
         }
         return;
     }
@@ -605,6 +606,7 @@ export const init = async() => {
     config = JSON.parse(region('config').textContent);
     window.H5PIntegration.saveFreq = false;
     window.H5PIntegration.reportingIsEnabled = false;
+    await loadTexts();
     Queue.listen(handleQueue);
     if (config.mode === 'activity') {
         Telemetry.init(config);
