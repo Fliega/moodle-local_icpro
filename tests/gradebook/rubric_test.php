@@ -87,6 +87,14 @@ final class rubric_test extends \advanced_testcase {
             $this->generator->statements(['q' => '0', 'e' => 'It is <b>green</b>']),
             5
         );
+        $grade = function () use ($cm) {
+            $grades = grade_get_grades($this->course->id, 'mod', 'h5pactivity', $cm->instance, $this->student->id);
+            return $grades->items[0]->grades[$this->student->id]->grade;
+        };
+        // A waiting essay is no zero, also after Moodle has calculated all grades again.
+        $this->assertNull($grade());
+        \mod_h5pactivity\local\manager::create_from_coursemodule($cm)->get_grader()->update_grades();
+        $this->assertNull($grade());
         $teacher = $this->getDataGenerator()->create_and_enrol($this->course, 'teacher');
         $this->setUser($teacher);
         $answers = rubric_grader::answers($cm, false);
@@ -97,8 +105,7 @@ final class rubric_test extends \advanced_testcase {
         $this->assertCount(1, array_filter($sink->get_events(), fn($event) => $event instanceof \local_icpro\event\answer_graded));
         $attempt = $DB->get_record('h5pactivity_attempts', ['userid' => $this->student->id]);
         $this->assertEquals([3, 5], [$attempt->rawscore, $attempt->maxscore]);
-        $grade = grade_get_grades($this->course->id, 'mod', 'h5pactivity', $cm->instance, $this->student->id);
-        $this->assertEqualsWithDelta(60, $grade->items[0]->grades[$this->student->id]->grade, 0.01);
+        $this->assertEqualsWithDelta(60, $grade(), 0.01);
         $this->assertSame([], rubric_grader::answers($cm, false));
         $feedback = rubric_grader::feedback_for($cm->id, (int) $this->student->id);
         $this->assertSame('Good start', reset($feedback)->feedback);

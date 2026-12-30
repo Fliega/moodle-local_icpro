@@ -136,6 +136,17 @@ class local_icpro_generator extends component_generator_base {
     }
 
     /**
+     * Settings of an activity, for browser tests.
+     *
+     * @param array $record With cmid.
+     */
+    public function create_settings(array $record): void {
+        $cmid = (int) $record['cmid'];
+        unset($record['cmid'], $record['activity']);
+        \local_icpro\local\config::save($cmid, $record);
+    }
+
+    /**
      * Item of a content bank.
      *
      * @param context $context

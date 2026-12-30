@@ -114,6 +114,7 @@ class result_listener {
         }
         if ($config->manual && $open) {
             rubric_grader::queue($cm->id, $userid, $session->id, $attemptid, $open);
+            rubric_grader::update_gradebook($cm, $userid, $attemptid);
         }
         milestones::notify($cm, $userid);
     }

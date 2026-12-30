@@ -180,9 +180,28 @@ class rubric_grader {
             'scaled' => $max ? $raw / $max : 0,
             'timemodified' => time(),
         ]);
-        $manager = \mod_h5pactivity\local\manager::create_from_coursemodule($cm);
-        $manager->get_grader()->update_grades((int) $answer->userid);
+        self::update_gradebook($cm, (int) $answer->userid, (int) $answer->attemptid);
         \local_icpro\local\milestones::reached($cm->id, (int) $answer->userid, '', $max ? $raw / $max : 0);
+    }
+
+    /**
+     * Let an attempt count when all of its open answers are graded, and not earlier: a waiting essay is no zero.
+     *
+     * @param \cm_info $cm
+     * @param int $userid
+     * @param int $attemptid
+     */
+    public static function update_gradebook(\cm_info $cm, int $userid, int $attemptid): void {
+        global $DB;
+        $waits = $DB->record_exists(self::TABLE, ['attemptid' => $attemptid, 'timegraded' => 0]);
+        $DB->set_field('h5pactivity_attempts', 'completion', $waits ? 0 : 1, ['id' => $attemptid]);
+        $manager = \mod_h5pactivity\local\manager::create_from_coursemodule($cm);
+        $grader = $manager->get_grader();
+        if ($manager->get_users_scaled_score($userid) || !$manager->is_tracking_enabled()) {
+            $grader->update_grades($userid);
+        } else {
+            $grader->grade_item_update([$userid => ['userid' => $userid, 'rawgrade' => null]]);
+        }
     }
 
     /**
