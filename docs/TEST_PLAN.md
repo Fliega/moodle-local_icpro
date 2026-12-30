@@ -6,7 +6,7 @@ Copy this file before you tick anything. The number of a case never changes. New
 
 ## Before you start
 
-- Use a test site with Moodle 4.5 to 5.3, PostgreSQL or MariaDB, and a running cron. Never use a real site: the script below
+- Use a test site with Moodle 4.5 to 5.3, PostgreSQL, MariaDB or MySQL, and a running cron. Never use a real site: the script below
   creates accounts.
 - Install the H5P content types Question Set, Multiple Choice, True/False, Fill in the Blanks, Essay, Interactive Video and
   Course Presentation (*Site administration > H5P > Manage H5P content types*).

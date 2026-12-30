@@ -1,4 +1,10 @@
-/* Loaded inside of every H5P that the player shows. */
+/**
+ * Loaded inside of every H5P that the player shows.
+ *
+ * @package    local_icpro
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 
 .icpro-noselect body {
     user-select: none;

@@ -1,4 +1,10 @@
-/* Interactive Content Pro. Every selector begins with a class of the plugin. */
+/**
+ * Styles of Interactive Content Pro. Every selector begins with a class of the plugin.
+ *
+ * @package    local_icpro
+ * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 
 .icpro-embedded #page,
 .icpro-embedded #page-content,
