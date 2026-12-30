@@ -77,7 +77,10 @@ class observer {
      */
     public static function module_updated(\core\event\base $event): void {
         $cmid = (int) $event->contextinstanceid;
-        milestones::forget_lengths($cmid);
+        $file = ($event->other['modulename'] ?? '') === 'h5pactivity' ? package::of_activity($cmid) : null;
+        if ($file) {
+            milestones::forget_lengths($cmid, (int) $file->get_timemodified());
+        }
         if (config::get($cmid)->embedded) {
             \local_icpro\gradebook\embedded_sync::settings_changed($cmid);
         }
@@ -119,6 +122,7 @@ class observer {
         $context = \context_course::instance($event->courseid);
         foreach ($DB->get_fieldset_select('course_modules', 'id', 'course = ?', [$context->instanceid]) as $cmid) {
             local\user_data::delete_for_module((int) $cmid);
+            gradebook\embedded_sync::reset_grades((int) $cmid);
         }
     }
 }

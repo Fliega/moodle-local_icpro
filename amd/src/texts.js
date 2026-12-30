@@ -26,6 +26,7 @@ import {get_strings as getStrings} from 'core/str';
 /** Names of the values in each text; "a" stands for a single value. */
 const VALUES = {
     'attemptsaved': ['raw', 'max'],
+    'error_session': [],
     'error_start': [],
     'fullscreenback': [],
     'fullscreenleft': [],

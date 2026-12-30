@@ -24,7 +24,7 @@
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import Ajax from 'core/ajax';
+import Pending from 'core/pending';
 
 const NAME = 'local_icpro';
 const TIMEOUT = 20000;
@@ -155,23 +155,44 @@ export const listen = (listener) => listeners.push(listener);
 const tell = (name, entry, detail) => listeners.forEach((listener) => listener(name, entry, detail));
 
 /**
- * Send one request.
+ * Whether the server refused a request because the login has ended.
+ *
+ * @param {Object} error
+ * @returns {boolean}
+ */
+export const needsLogin = (error) => LOGIN.includes(error && error.errorcode);
+
+/**
+ * Send one request. The module core/ajax opens the login page when the login has ended,
+ * and the exam with its answers would be gone from the screen. So this one asks the server itself.
  *
  * @param {string} methodname
  * @param {Object} args
  * @returns {Promise<Object>}
  */
-export const call = (methodname, args) => new Promise((resolve, reject) => {
-    // The own clock helps when a server takes the connection but never answers.
-    const clock = setTimeout(() => reject(new Error('timeout')), TIMEOUT + 1000);
-    Ajax.call([{methodname, args}], true, true, false, TIMEOUT)[0].then((answer) => {
+export const call = async(methodname, args) => {
+    const pending = new Pending('local_icpro/queue:call');
+    const abort = new AbortController();
+    const clock = setTimeout(() => abort.abort(), TIMEOUT);
+    try {
+        const response = await fetch(`${M.cfg.wwwroot}/lib/ajax/service.php?sesskey=${M.cfg.sesskey}&info=${methodname}`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify([{index: 0, methodname, args}]),
+            signal: abort.signal,
+        });
+        const answers = await response.json();
+        const answer = Array.isArray(answers) ? answers[0] : answers;
+        if (answer.error) {
+            const problem = answer.exception || {message: answer.error, errorcode: answer.errorcode};
+            throw Object.assign(new Error(problem.message), {errorcode: problem.errorcode});
+        }
+        return answer.data;
+    } finally {
+        pending.resolve();
         clearTimeout(clock);
-        return resolve(answer);
-    }).catch((error) => {
-        clearTimeout(clock);
-        reject(error);
-    });
-});
+    }
+};
 
 /**
  * Send one entry of the outbox.
@@ -196,7 +217,7 @@ const deliver = async(entry) => {
         return true;
     } catch (error) {
         const code = error && error.errorcode;
-        if (LOGIN.includes(code)) {
+        if (needsLogin(error)) {
             tell('login', entry, error);
             return false;
         }

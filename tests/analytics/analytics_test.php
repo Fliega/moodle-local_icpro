@@ -153,6 +153,17 @@ final class analytics_test extends \advanced_testcase {
         $this->assertSame(1, $DB->count_records('local_icpro_progress'));
         $watched(900, 1000, 5000);
         $this->assertTrue(milestones::has_reached($cm->id, $student, 'v', 0, 0.9));
+
+        // The length that a teacher has seen wins, so nobody can spoil it for the others or make the video short.
+        $DB->delete_records('local_icpro_progress');
+        $teacher = $this->getDataGenerator()->create_and_enrol($this->course, 'editingteacher');
+        $open = session::open($config, (int) $teacher->id);
+        telemetry::record($config, $open, [(object) ['type' => 'watched', 'subcontent' => 'v', 'time' => 1, 'max' => 1000]]);
+        $watched(10, 99999999, 5000);
+        $watched(300, 300, 5000);
+        $this->assertFalse(milestones::has_reached($cm->id, $student, 'v', 0, 0.31));
+        $watched(900, 1000, 5000);
+        $this->assertTrue(milestones::has_reached($cm->id, $student, 'v', 0, 0.9));
     }
 
     /**

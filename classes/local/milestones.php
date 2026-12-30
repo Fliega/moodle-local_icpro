@@ -71,39 +71,45 @@ class milestones {
     }
 
     /**
-     * Length of a video as the learner reported it before, or as most others did. Nobody gets far with a wrong length.
+     * Length of a video. The browser of a teacher is believed first, then most of the learners, then the one of this learner.
      *
      * @param int $cmid
      * @param int $userid
      * @param string $subcontent
-     * @return int Seconds, 0 when it is not known.
+     * @param int $reported Length the browser tells now.
+     * @return int Seconds.
      */
-    public static function usual_length(int $cmid, int $userid, string $subcontent): int {
+    public static function usual_length(int $cmid, int $userid, string $subcontent, int $reported): int {
         global $DB;
         $rows = $DB->get_records_select_menu(
             self::TABLE,
             'cmid = ? AND subcontent = ? AND length > 0',
             [$cmid, $subcontent === '' ? 'all' : $subcontent],
-            'id',
+            'userid',
             'userid, length',
             0,
             500
         );
+        // Teachers who try the video out leave its length under the number 0.
+        if (!empty($rows[0])) {
+            return (int) $rows[0];
+        }
         $own = (int) ($rows[$userid] ?? 0);
         unset($rows[$userid]);
         sort($rows);
         // Players round the last second differently.
-        return max($own, count($rows) < 3 ? 0 : (int) floor(0.95 * $rows[intdiv(count($rows), 2)]));
+        return max($reported, $own, count($rows) < 3 ? 0 : (int) floor(0.95 * $rows[intdiv(count($rows), 2)]));
     }
 
     /**
-     * The activity has a new package or new settings, so its video may have another length.
+     * The activity may have a new package, whose video has another length.
      *
      * @param int $cmid
+     * @param int $before Forget lengths that were stored before this time.
      */
-    public static function forget_lengths(int $cmid): void {
+    public static function forget_lengths(int $cmid, int $before): void {
         global $DB;
-        $DB->set_field(self::TABLE, 'length', 0, ['cmid' => $cmid]);
+        $DB->set_field_select(self::TABLE, 'length', 0, 'cmid = ? AND timemodified <= ?', [$cmid, $before]);
     }
 
     /**

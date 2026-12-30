@@ -128,7 +128,7 @@ class package_store {
             'filearea' => 'package', 'itemid' => 0, 'filepath' => '/', 'filename' => $file->get_filename()], $file);
         $cm = get_coursemodule_from_id('h5pactivity', $cmid, 0, false, MUST_EXIST);
         $DB->set_field('h5pactivity', 'timemodified', time(), ['id' => $cm->instance]);
-        \local_icpro\local\milestones::forget_lengths($cmid);
+        \local_icpro\local\milestones::forget_lengths($cmid, time());
         rebuild_course_cache((int) $cm->course, true);
     }
 

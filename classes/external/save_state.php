@@ -46,6 +46,7 @@ class save_state extends base {
                 VALUE_DEFAULT,
                 ''
             ),
+            'page' => new external_value(PARAM_ALPHANUM, 'Name of the window', VALUE_DEFAULT, ''),
         ]);
     }
 
@@ -56,19 +57,28 @@ class save_state extends base {
      * @param string $token
      * @param string $state
      * @param string $checksum
+     * @param string $page
      * @return array
      */
-    public static function execute(int $cmid, string $token, string $state, string $checksum = ''): array {
+    public static function execute(
+        int $cmid,
+        string $token,
+        string $state,
+        string $checksum = '',
+        string $page = ''
+    ): array {
         $params = self::validate_parameters(self::execute_parameters(), [
             'cmid' => $cmid,
             'token' => $token,
             'state' => $state,
             'checksum' => $checksum,
+            'page' => $page,
         ]);
         self::player($params['cmid']);
         self::decode($params['state'], session::MAXSTATE, $params['checksum']);
         $row = session::by_token($params['cmid'], $params['token']);
-        if ($row->state !== session::OPEN) {
+        $older = $params['page'] !== '' && $params['page'] !== (string) $row->pageid;
+        if ($row->state !== session::OPEN || $older) {
             return ['saved' => false];
         }
         session::save_state($row, $params['state']);

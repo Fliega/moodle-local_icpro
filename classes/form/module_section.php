@@ -267,6 +267,27 @@ class module_section {
     }
 
     /**
+     * A lesson has two grade items while its H5P are graded. Core fills one field from both, and the last one wins.
+     *
+     * @param \moodleform_mod $formwrapper
+     * @param \MoodleQuickForm $mform
+     */
+    public static function show_own_grade($formwrapper, $mform): void {
+        $current = $formwrapper->get_current();
+        if (($current->modulename ?? '') !== 'lesson' || empty($current->instance)) {
+            return;
+        }
+        $item = \grade_item::fetch(['courseid' => $current->course, 'itemtype' => 'mod', 'itemmodule' => 'lesson',
+            'iteminstance' => $current->instance, 'itemnumber' => 0]);
+        if ($item && $mform->elementExists('gradepass')) {
+            $mform->setDefault('gradepass', format_float($item->gradepass, $item->get_decimals()));
+        }
+        if ($item && $mform->elementExists('gradecat')) {
+            $mform->setDefault('gradecat', $item->categoryid);
+        }
+    }
+
+    /**
      * Store the section.
      *
      * @param \stdClass $data
@@ -298,6 +319,7 @@ class module_section {
             self::warn_about_formulas($cmid);
         } else {
             \local_icpro\gradebook\embedded_sync::settings_changed($cmid);
+            \local_icpro\gradebook\embedded_sync::restore_grade_item($cmid);
         }
     }
 

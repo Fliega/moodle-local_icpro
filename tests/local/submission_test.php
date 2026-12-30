@@ -219,4 +219,27 @@ final class submission_test extends \advanced_testcase {
         $second = session::open($config, (int) $this->student->id);
         $this->assertNotSame($first->id, $second->id);
     }
+
+    /**
+     * Only the newest window saves the answers. The older one is told so and can still hand in.
+     */
+    public function test_two_windows(): void {
+        global $DB;
+        $cm = $this->shielded();
+        $this->setUser($this->student);
+        $session = session::open(config::get($cm->id), (int) $this->student->id);
+        $older = session::new_page($session);
+        $newer = session::new_page($session);
+        $save = fn(string $state, string $page) => \local_icpro\external\save_state::execute(
+            (int) $cm->id,
+            $session->token,
+            $state,
+            '',
+            $page
+        )['saved'];
+        $this->assertTrue($save('{"0":"new"}', $newer));
+        $this->assertFalse($save('{"0":"old"}', $older));
+        $this->assertSame('{"0":"new"}', $DB->get_field('local_icpro_session', 'clientstate', ['id' => $session->id]));
+        $this->assertSame($session->id, session::by_token((int) $cm->id, $session->token)->id);
+    }
 }

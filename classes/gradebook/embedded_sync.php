@@ -33,6 +33,9 @@ class embedded_sync {
     /** @var int Number of the grade item in a lesson, which has grades of its own under 0. Moodle needs no name from 1000 on. */
     private const LESSONITEM = 1900;
 
+    /** @var array[] Grade to pass and category of lesson items, noted before core saves the form. */
+    private static array $remembered = [];
+
     /** @var array Tables and columns with the texts, and the column that points to the activity. */
     private const TEXTS = [
         'page' => [['page', ['intro', 'content'], 'id']],
@@ -187,6 +190,67 @@ class embedded_sync {
         if ((int) $completion->is_enabled($cm) === COMPLETION_TRACKING_MANUAL) {
             $completion->update_state($cm, COMPLETION_COMPLETE, $userid);
         }
+    }
+
+    /**
+     * Note the settings of the own grade item of a lesson. Core gives it those of the lesson when the form is saved.
+     *
+     * @param int $cmid
+     */
+    public static function remember_grade_item(int $cmid): void {
+        $item = self::lesson_item($cmid);
+        if ($item) {
+            self::$remembered[$cmid] = [(float) $item->gradepass, (int) $item->categoryid];
+        }
+    }
+
+    /**
+     * Put the noted settings back.
+     *
+     * @param int $cmid
+     */
+    public static function restore_grade_item(int $cmid): void {
+        $item = isset(self::$remembered[$cmid]) ? self::lesson_item($cmid) : null;
+        if ($item) {
+            [$pass, $category] = self::$remembered[$cmid];
+            if ((float) $item->gradepass !== $pass) {
+                $item->gradepass = $pass;
+                $item->update('local/icpro');
+            }
+            if ((int) $item->categoryid !== $category) {
+                $item->set_parent($category);
+            }
+        }
+        unset(self::$remembered[$cmid]);
+    }
+
+    /**
+     * The own grade item of a lesson.
+     *
+     * @param int $cmid
+     * @return \grade_item|null
+     */
+    private static function lesson_item(int $cmid): ?\grade_item {
+        global $CFG;
+        require_once($CFG->libdir . '/gradelib.php');
+        [$course, $cm] = get_course_and_cm_from_cmid($cmid);
+        return $cm->modname === 'lesson' ? (\grade_item::fetch(self::item_key($cm, (int) $course->id)) ?: null) : null;
+    }
+
+    /**
+     * Remove the grades that came from the H5P in a text, after a reset of the course.
+     *
+     * @param int $cmid
+     */
+    public static function reset_grades(int $cmid): void {
+        global $CFG;
+        if (!config::get($cmid)->embedded) {
+            return;
+        }
+        require_once($CFG->libdir . '/gradelib.php');
+        [$course, $cm] = get_course_and_cm_from_cmid($cmid);
+        $number = self::item_number($cm);
+        grade_update('local/icpro', $course->id, 'mod', $cm->modname, $cm->instance, $number, null, ['reset' => true]);
     }
 
     /**

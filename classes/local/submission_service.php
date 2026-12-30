@@ -160,7 +160,7 @@ class submission_service {
      * @return bool
      */
     private function is_marked_here(\stdClass $content): bool {
-        return $this->config->shield || (($this->config->formulas || $this->config->poolmode)
+        return $this->config->shield || (($this->config->formulas || $this->config->poolmode || $this->config->manual)
             && !json_sanitizer::unsupported($content->params, $content->library));
     }
 

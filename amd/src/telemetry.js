@@ -155,7 +155,9 @@ const watchVideo = (video, id) => {
             add(state, {subcontent: id || undefined, time: Math.floor(position())});
         }
         if (!playing) {
+            // The next page may open with it.
             reportSeen();
+            flush();
         }
     });
     leaving.push((gone) => {

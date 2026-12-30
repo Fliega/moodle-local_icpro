@@ -68,8 +68,8 @@ class qbank_converter {
         $menu = [];
         foreach ($rows as $row) {
             $context = $contexts[$row->contextid];
-            $menu[$row->id] = $context->get_context_name(false) . ': ' . format_string($row->name, true, ['context' => $context])
-                . ' (' . $row->amount . ')';
+            $name = format_string($row->name, true, ['context' => $context, 'escape' => false]);
+            $menu[$row->id] = $context->get_context_name(false, false, false) . ': ' . $name . ' (' . $row->amount . ')';
         }
         return $menu;
     }
@@ -253,7 +253,8 @@ class qbank_converter {
             $title = $node->title === '' ? str_replace('H5P.', '', $node->library) : $node->title;
             if ($node->library === 'H5P.SingleChoiceSet') {
                 foreach (\local_icpro\live\question_source::find($node->params, $node->library) as $row) {
-                    $questions[] = self::xml_choice($row['text'], s($row['text']), $row['options'], $row['correct']);
+                    $options = array_map('s', $row['options']);
+                    $questions[] = self::xml_choice($row['text'], s($row['text']), $options, $row['correct']);
                 }
             } else if ($node->library === 'H5P.MultiChoice') {
                 $answers = array_values((array) ($node->params->answers ?? []));

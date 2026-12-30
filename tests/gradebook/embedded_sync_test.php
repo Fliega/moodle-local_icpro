@@ -198,4 +198,48 @@ final class embedded_sync_test extends \advanced_testcase {
             $this->assertFalse(embedded_sync::store($cm, $link, $this->scored(1, 1))['stored'], $name);
         }
     }
+
+    /**
+     * The form of a lesson keeps the grade to pass of the lesson and of the H5P apart.
+     */
+    public function test_grade_to_pass_of_a_lesson(): void {
+        global $CFG;
+        require_once($CFG->dirroot . '/course/modlib.php');
+        $lesson = $this->getDataGenerator()->create_module('lesson', ['course' => $this->course->id, 'grade' => 100]);
+        config::save($lesson->cmid, ['embedded' => 1, 'embeddedmax' => 10]);
+        embedded_sync::settings_changed($lesson->cmid);
+        $item = fn(int $number) => \grade_item::fetch(['itemmodule' => 'lesson', 'iteminstance' => $lesson->id,
+            'itemnumber' => $number]);
+        foreach ([0 => 60, 1900 => 5] as $number => $pass) {
+            $row = $item($number);
+            $row->gradepass = $pass;
+            $row->update();
+        }
+        embedded_sync::remember_grade_item($lesson->cmid);
+        foreach ([0, 1900] as $number) {
+            $row = $item($number);
+            $row->gradepass = 60;
+            $row->update();
+        }
+        embedded_sync::restore_grade_item($lesson->cmid);
+        $this->assertEquals([60, 5], [$item(0)->gradepass, $item(1900)->gradepass]);
+    }
+
+    /**
+     * A reset of the course takes the results and the grade away.
+     */
+    public function test_reset(): void {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/course/lib.php');
+        $cm = $this->page(['a.h5p']);
+        $this->setUser($this->student);
+        embedded_sync::store($cm, $this->url($cm, 'a.h5p'), $this->scored(1, 1));
+        $this->setAdminUser();
+        $grade = fn() => grade_get_grades($this->course->id, 'mod', 'page', $cm->instance, $this->student->id)
+            ->items[0]->grades[$this->student->id]->grade;
+        $this->assertEquals(50, $grade());
+        reset_course_userdata((object) ['id' => $this->course->id, 'reset_h5pactivity' => 1]);
+        $this->assertNull($grade());
+        $this->assertSame(0, $DB->count_records('local_icpro_embedded'));
+    }
 }

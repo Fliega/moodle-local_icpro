@@ -39,6 +39,7 @@ let config = null;
 let root = null;
 let shown = 0;
 let finished = false;
+let older = false;
 let savedLocal = '';
 let savedServer = '';
 
@@ -239,13 +240,24 @@ const collectState = () => {
 };
 
 /**
+ * The login has ended. The answers stay on this device until the learner is back.
+ */
+const askForLogin = () => {
+    if (config.mode === 'activity' && !finished) {
+        saveLocal().catch(window.console.error);
+    }
+    showStatus('login');
+    showMessage(textOf('loginended'), 'warning');
+};
+
+/**
  * Keep the state on this device.
  *
  * @returns {Promise<string>} The state.
  */
 const saveLocal = async() => {
     const state = collectState();
-    if (state !== savedLocal) {
+    if (state !== savedLocal && !older) {
         savedLocal = state;
         await Queue.keepState(stateId(), state);
     }
@@ -257,19 +269,33 @@ const saveLocal = async() => {
  */
 const saveServer = async() => {
     const state = config.offline ? await saveLocal() : collectState();
-    if (state === savedServer || finished) {
+    if (state === savedServer || finished || older) {
         return;
     }
     try {
-        await Queue.call('local_icpro_save_state', {
+        const answer = await Queue.call('local_icpro_save_state', {
             cmid: config.cmid,
             token: config.token,
             state,
             checksum: await Queue.checksum(state),
+            page: config.page,
         });
+        if (finished) {
+            return;
+        }
+        older = !answer.saved;
+        if (older) {
+            showStatus('failed');
+            showMessage(textOf('error_session'), 'warning');
+            return;
+        }
         savedServer = state;
         showStatus('saved');
     } catch (error) {
+        if (Queue.needsLogin(error)) {
+            askForLogin();
+            return;
+        }
         showStatus(error.errorcode ? 'failed' : 'offline');
     }
 };
@@ -296,7 +322,7 @@ const repeat = (job, pause) => setTimeout(async() => {
  */
 const restore = async() => {
     let state = config.state;
-    if (config.offline && config.token) {
+    if (config.token) {
         const local = await Queue.readState(stateId());
         if (local) {
             state = JSON.parse(local.state);
@@ -524,8 +550,7 @@ const handleQueue = async(name, entry, detail) => {
         return;
     }
     if (name === 'login') {
-        showStatus('login');
-        showMessage(textOf('loginended'), 'warning');
+        askForLogin();
         return;
     }
     if (name === 'waiting') {

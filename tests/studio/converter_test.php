@@ -153,6 +153,11 @@ final class converter_test extends \advanced_testcase {
         $this->assertSame(2, $count);
         $this->assertStringContainsString('Leaf', $xml);
         $this->assertStringNotContainsString('onerror', $xml);
+        $answers = ['&lt;img src=x onerror=alert(1)&gt;', 'a &lt;b'];
+        $set = (object) ['choices' => [(object) ['question' => 'Leaf?', 'answers' => $answers]]];
+        [$xml] = qbank_converter::to_xml($set, 'H5P.SingleChoiceSet');
+        $this->assertStringContainsString('&lt;img', $xml);
+        $this->assertStringNotContainsString('<img', $xml);
         $this->assertStringNotContainsString('<script', $xml);
     }
 }

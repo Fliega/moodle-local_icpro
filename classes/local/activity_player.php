@@ -128,6 +128,7 @@ class activity_player extends base_player {
         ];
         return $this->page($output, $data, [
             'mode' => 'activity',
+            'page' => session::new_page($session),
             'token' => $session->token,
             'items' => array_column($items, 'cid'),
             'state' => is_object($state) ? $state : new \stdClass(),

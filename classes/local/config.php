@@ -190,17 +190,17 @@ class config {
      * @return bool
      */
     public static function controls_results(\stdClass $config): bool {
-        return $config->shield || $config->poolmode || $config->formulas || $config->maxattempts
+        return $config->shield || $config->poolmode || $config->formulas || $config->maxattempts || $config->manual
             || $config->lockdown >= self::LOCKDOWN_STRICT;
     }
 
     /**
-     * Whether an attempt is handed in once, with a button of the player.
+     * Whether an attempt is handed in once, with a button of the player. A recording or an essay does not end by itself.
      *
      * @param \stdClass $config
      * @return bool
      */
     public static function single_submission(\stdClass $config): bool {
-        return $config->shield || $config->poolmode;
+        return $config->shield || $config->poolmode || $config->manual;
     }
 }

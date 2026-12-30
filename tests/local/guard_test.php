@@ -194,4 +194,17 @@ final class guard_test extends \advanced_testcase {
         user_data::clean_up(0);
         $this->assertSame(0, $DB->count_records('local_icpro_progress'));
     }
+
+    /**
+     * The status report sees whether Moodle calls the plugin.
+     */
+    public function test_status_check(): void {
+        $checks = array_filter(
+            \core\check\manager::get_checks('status'),
+            fn($check) => $check instanceof \local_icpro\check\protection
+        );
+        $this->assertCount(1, $checks);
+        $this->assertSame(\core\check\result::OK, reset($checks)->get_result()->get_status());
+        $this->assertSame(\core\check\result::CRITICAL, \local_icpro\check\protection::judge(false)->get_status());
+    }
 }

@@ -33,6 +33,12 @@ class behat_local_icpro_generator extends behat_generator_base {
                 'required' => ['activity'],
                 'switchids' => ['activity' => 'cmid'],
             ],
+            'embedded questions' => [
+                'singular' => 'embedded question',
+                'datagenerator' => 'embedded_question',
+                'required' => ['activity'],
+                'switchids' => ['activity' => 'cmid'],
+            ],
         ];
     }
 

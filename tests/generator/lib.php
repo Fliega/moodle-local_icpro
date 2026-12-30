@@ -147,6 +147,25 @@ class local_icpro_generator extends component_generator_base {
     }
 
     /**
+     * Page with the sample question of core inside its text, for browser tests.
+     *
+     * @param array $record With cmid.
+     */
+    public function create_embedded_question(array $record): void {
+        global $CFG, $DB;
+        $cm = get_coursemodule_from_id('page', $record['cmid'], 0, false, MUST_EXIST);
+        get_file_storage()->create_file_from_pathname(
+            ['contextid' => context_module::instance($cm->id)->id, 'component' => 'mod_page', 'filearea' => 'content',
+            'itemid' => 0, 'filepath' => '/', 'filename' => 'question.h5p', 'userid' => get_admin()->id],
+            $CFG->dirroot . '/h5p/tests/fixtures/multiple-choice-2-6.h5p'
+        );
+        $html = '<div class="h5p-placeholder">@@PLUGINFILE@@/question.h5p</div>';
+        $DB->set_field('page', 'content', $html, ['id' => $cm->instance]);
+        \local_icpro\local\config::save((int) $cm->id, ['embedded' => 1, 'embeddedmax' => 20]);
+        \local_icpro\gradebook\embedded_sync::settings_changed((int) $cm->id);
+    }
+
+    /**
      * Item of a content bank.
      *
      * @param context $context

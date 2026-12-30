@@ -27,6 +27,9 @@ use local_icpro\gradebook\embedded_sync;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class embedded_player extends base_player {
+    /** @var bool Whether the package is part of the activity and open for the current person. */
+    private bool $allowed;
+
     /**
      * Constructor.
      *
@@ -39,13 +42,13 @@ class embedded_player extends base_player {
         private string $url
     ) {
         parent::__construct($cm);
+        $this->allowed = embedded_sync::item($cm, $url) !== null;
     }
 
     #[\Override]
     public function render(\renderer_base $output): string {
         $config = config::get($this->cm->id);
-        $item = embedded_sync::item($this->cm, $this->url);
-        if (!$config->embedded || !$item || !config::site_enabled()) {
+        if (!$config->embedded || !$this->allowed || !config::site_enabled()) {
             redirect(new \moodle_url('/h5p/embed.php', ['url' => $this->url, 'icpro' => 0]));
         }
         $none = (object) ['frame' => false, 'export' => false, 'embed' => false, 'copyright' => false];

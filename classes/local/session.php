@@ -223,6 +223,19 @@ class session {
     }
 
     /**
+     * Note that a window shows the attempt now. Older windows may still hand in, but no longer save over the newest one.
+     *
+     * @param \stdClass $row
+     * @return string Name of the window.
+     */
+    public static function new_page(\stdClass $row): string {
+        global $DB;
+        $row->pageid = random_string(20);
+        $DB->set_field(self::TABLE, 'pageid', $row->pageid, ['id' => $row->id]);
+        return $row->pageid;
+    }
+
+    /**
      * Keep the state of the player.
      *
      * @param \stdClass $row

@@ -34,6 +34,16 @@ function local_icpro_coursemodule_standard_elements($formwrapper, $mform) {
 }
 
 /**
+ * Show the values of the activity itself where it shares a field with the grade for embedded H5P.
+ *
+ * @param moodleform_mod $formwrapper
+ * @param MoodleQuickForm $mform
+ */
+function local_icpro_coursemodule_definition_after_data($formwrapper, $mform) {
+    \local_icpro\form\module_section::show_own_grade($formwrapper, $mform);
+}
+
+/**
  * Check the section.
  *
  * @param moodleform_mod $formwrapper
@@ -41,6 +51,9 @@ function local_icpro_coursemodule_standard_elements($formwrapper, $mform) {
  * @return array Errors by field name.
  */
 function local_icpro_coursemodule_validation($formwrapper, $data) {
+    if (!empty($data['coursemodule'])) {
+        \local_icpro\gradebook\embedded_sync::remember_grade_item((int) $data['coursemodule']);
+    }
     return \local_icpro\form\module_section::validate($data);
 }
 
@@ -126,4 +139,13 @@ function local_icpro_pre_course_delete($course) {
     foreach ($DB->get_fieldset_select('course_modules', 'id', 'course = ?', [$course->id]) as $cmid) {
         \local_icpro\local\config::delete((int) $cmid);
     }
+}
+
+/**
+ * Checks for the page "System status".
+ *
+ * @return \core\check\check[]
+ */
+function local_icpro_status_checks(): array {
+    return [new \local_icpro\check\protection()];
 }

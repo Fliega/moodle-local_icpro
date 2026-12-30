@@ -125,6 +125,8 @@ final class rubric_test extends \advanced_testcase {
         $service = new submission_service($cm, $config);
         $token = session::open($config, (int) $this->student->id)->token;
         $service->submit($token, 'a', $this->generator->statements(['q' => '0', 'e' => 'First']), 5);
+        // As if the teacher had switched on the grading in between.
+        $DB->set_field('local_icpro_session', 'state', session::OPEN);
         $service->submit($token, 'b', $this->generator->statements(['q' => '1', 'e' => 'Second']), 5);
         $this->setAdminUser();
         foreach (rubric_grader::answers($cm, false) as $answer) {
@@ -152,6 +154,17 @@ final class rubric_test extends \advanced_testcase {
                 $this->assertSame('error_item', $e->errorcode);
             }
         }
+        // A recorder without anything around it has no id, and handing in does not need a statement.
+        $alone = $this->generator->activity($this->course, ['title' => 'Speak'], ['manual' => 1], [], 'H5P.AudioRecorder');
+        $this->setUser($this->student);
+        $config = config::get($alone->id);
+        $open = session::open($config, (int) $this->student->id);
+        $row = rubric_grader::row_for_recording($open, recordings::part($config, $open, 0, ''));
+        $answer = (new submission_service($alone, $config))->submit($open->token, 'a', (object) [], 5);
+        $this->assertSame(['stored', 1], [$answer->status, $answer->waiting]);
+        $this->setAdminUser();
+        $this->assertSame([$row], array_keys(rubric_grader::answers($alone, false)));
+
         $id = rubric_grader::row_for_recording($session, 'r');
         $DB->set_field('local_icpro_submission', 'timecreated', 1, ['id' => $id]);
         \local_icpro\local\user_data::clean_up(0);

@@ -84,7 +84,7 @@ class telemetry {
             }
         }
         self::watched($config, $session, array_filter($events, fn($event) => $event->type === 'watched'));
-        if (!config::single_submission($config)) {
+        if (!$config->shield && !$config->poolmode) {
             result_listener::parts_answered($config, $session, array_filter($events, fn($event) => $event->type === 'answered'));
         }
         $DB->insert_records('local_icpro_telemetry', $learning);
@@ -139,13 +139,22 @@ class telemetry {
             return;
         }
         $changed = false;
+        $teaches = has_capability(
+            'moodle/course:manageactivities',
+            \context_module::instance($session->cmid),
+            $session->userid
+        );
         foreach (array_intersect_key(self::videos($config, $session), $last) as $id => $shortest) {
             $id = (string) $id;
             $length = self::whole($last[$id]->max ?? 0);
             if ($length <= 0) {
                 continue;
             }
-            $length = max($length, $shortest, milestones::usual_length($session->cmid, $session->userid, $id));
+            $length = min(self::MAXTIME, max($length, $shortest));
+            if ($teaches) {
+                milestones::reached($session->cmid, 0, $id, null, null, $length);
+            }
+            $length = milestones::usual_length($session->cmid, $session->userid, $id, $length);
             // Twice the time allows for a higher speed.
             $possible = 2 * (time() - $session->timecreated) + 10;
             $share = max(0, min(self::whole($last[$id]->time ?? 0), $possible, $length)) / $length;

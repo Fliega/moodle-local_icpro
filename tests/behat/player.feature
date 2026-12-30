@@ -78,3 +78,23 @@ Feature: Exams and practice with H5P
     And I wait "6" seconds
     And I press "Continue"
     And I should not see "Cells once more"
+
+  @_switch_iframe
+  Scenario: A question inside of a page gives a grade
+    Given the following "activities" exist:
+      | activity | course | name             | idnumber |
+      | page     | BIO    | Reading: Tissues | reading  |
+    And the following "local_icpro > embedded questions" exist:
+      | activity |
+      | reading  |
+    When I am on the "Reading: Tissues" "page activity" page logged in as ada
+    And I switch to "h5p-iframe" class iframe
+    And I switch to "h5p-iframe" class iframe
+    And I click on "Correct one" "text" in the ".h5p-question-content" "css_element"
+    And I press "Check"
+    And I switch to the main frame
+    And I wait "2" seconds
+    And I am on the "BIO" "grades > User report > View" page
+    Then the following should exist in the "user-grade" table:
+      | Grade item       | Grade |
+      | Reading: Tissues | 20.00 |
