@@ -47,7 +47,7 @@ if ($liveid) {
     if ($live->state === session_manager::ENDED) {
         redirect($base);
     }
-    $PAGE->set_pagelayout('embedded');
+    \local_icpro\local\navigation::bare($PAGE);
     $PAGE->add_body_class('icpro-live-page');
     $join = new moodle_url('/local/icpro/join.php', ['pin' => $live->pin]);
     $code = new core_qrcode($join->out(false));

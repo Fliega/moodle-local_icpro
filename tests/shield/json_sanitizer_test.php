@@ -51,17 +51,21 @@ final class json_sanitizer_test extends \advanced_testcase {
             $generator->part('H5P.Essay', ['taskDescription' => 'Write', 'keywords' => [['keyword' => 'secretkey']],
                 'solution' => ['sample' => 'secret sample']], 'q5'),
             $generator->part('H5P.DragQuestion', ['question' => ['task' => ['elements' => [['dropZones' => ['1']]],
-                'dropZones' => [['correctElements' => []], ['correctElements' => ['0']]]]]], 'q6'),
+                'dropZones' => [['correctElements' => []],
+                    ['correctElements' => ['0'], 'tipsAndFeedback' => ['tip' => 'secret']]]]]], 'q6'),
         ]);
         $params = json_decode(json_encode($params));
         json_sanitizer::for_browser($params, 'H5P.QuestionSet', $this->config(), 5);
         $json = json_encode($params);
-        foreach (['"correct":true', 'secret', 'Secretville', 'Hiddentown', '"correctElements":["0"]'] as $needle) {
+        foreach (['"correct":false', 'secret', 'Secretville', 'Hiddentown'] as $needle) {
             $this->assertStringNotContainsString($needle, $json);
         }
         // The words of a drag-and-drop text have to be there.
         $this->assertStringContainsString('hiddenword', $json);
         $this->assertSame(['0', '1'], $params->questions[5]->params->question->task->elements[0]->dropZones);
+        // Every zone and every option looks the same.
+        $zones = $params->questions[5]->params->question->task->dropZones;
+        $this->assertSame($zones[0]->correctElements, $zones[1]->correctElements);
         $this->assertFalse($params->endGame->showResultPage);
     }
 
@@ -111,7 +115,12 @@ final class json_sanitizer_test extends \advanced_testcase {
     public function test_buttons(): void {
         $generator = $this->getDataGenerator()->get_plugin_generator('local_icpro');
         $params = json_decode(json_encode($generator->question_set([$generator->choice('q1')])));
-        json_sanitizer::for_browser($params, 'H5P.QuestionSet', $this->config(['shield' => 0, 'retrymode' => 2, 'solutionmode' => 1]), 5);
+        json_sanitizer::for_browser(
+            $params,
+            'H5P.QuestionSet',
+            $this->config(['shield' => 0, 'retrymode' => 2, 'solutionmode' => 1]),
+            5
+        );
         $this->assertFalse($params->questions[0]->params->behaviour->enableRetry);
         $this->assertTrue($params->questions[0]->params->behaviour->enableSolutionsButton);
         $this->assertTrue($params->questions[0]->params->answers[0]->correct);

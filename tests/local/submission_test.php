@@ -93,7 +93,9 @@ final class submission_test extends \advanced_testcase {
         $grade = grade_get_grades($this->course->id, 'mod', 'h5pactivity', $cm->instance, $this->student->id);
         $this->assertEqualsWithDelta(33.33, $grade->items[0]->grades[$this->student->id]->grade, 0.01);
         // The report of the activity must not hold the right answers.
-        $this->assertFalse($DB->record_exists_select('h5pactivity_attempts_results', $DB->sql_like('correctpattern', '?'), ['%"0"%']));
+        $this->assertFalse(
+            $DB->record_exists_select('h5pactivity_attempts_results', $DB->sql_like('correctpattern', '?'), ['%"0"%'])
+        );
     }
 
     /**
@@ -153,7 +155,8 @@ final class submission_test extends \advanced_testcase {
      */
     public function test_hidden_grade(): void {
         $cm = $this->shielded();
-        \grade_item::fetch(['itemmodule' => 'h5pactivity', 'iteminstance' => $cm->instance, 'courseid' => $this->course->id])->set_hidden(1);
+        $where = ['itemmodule' => 'h5pactivity', 'iteminstance' => $cm->instance, 'courseid' => $this->course->id];
+        \grade_item::fetch($where)->set_hidden(1);
         $this->setUser($this->student);
         $answer = $this->hand_in($cm, $this->generator->statements(['q1' => '0']));
         $this->assertSame(['hidden', 0, 0], [$answer->status, $answer->raw, $answer->max]);
@@ -164,7 +167,11 @@ final class submission_test extends \advanced_testcase {
      */
     public function test_formulas(): void {
         $question = $this->generator->part('H5P.Blanks', ['questions' => ['{{a = rand(1, 100000)}} plus 1 is *{{a + 1}}*']], 'f');
-        $cm = $this->generator->activity($this->course, $this->generator->question_set([$question]), ['shield' => 1, 'formulas' => 1]);
+        $cm = $this->generator->activity(
+            $this->course,
+            $this->generator->question_set([$question]),
+            ['shield' => 1, 'formulas' => 1]
+        );
         $config = config::get($cm->id);
         $this->setUser($this->student);
         $session = session::open($config, (int) $this->student->id);
@@ -207,7 +214,8 @@ final class submission_test extends \advanced_testcase {
         $first = session::open($config, (int) $this->student->id);
         $this->assertSame($first->id, session::open($config, (int) $this->student->id)->id);
         \local_icpro\studio\package_store::replace('a' . $cm->id, $this->generator->package(
-            $this->generator->question_set([$this->generator->choice('new')])));
+            $this->generator->question_set([$this->generator->choice('new')])
+        ));
         $second = session::open($config, (int) $this->student->id);
         $this->assertNotSame($first->id, $second->id);
     }

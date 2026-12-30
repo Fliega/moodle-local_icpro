@@ -77,7 +77,7 @@ $capabilities = [
         'riskbitmask' => RISK_DATALOSS,
         'captype' => 'write',
         'contextlevel' => CONTEXT_COURSE,
-        'archetypes' => ['manager' => CAP_ALLOW],
+        'archetypes' => ['editingteacher' => CAP_ALLOW, 'manager' => CAP_ALLOW],
     ],
     // Change H5P activities of the whole site at once.
     'local/icpro:bulkmanage' => [

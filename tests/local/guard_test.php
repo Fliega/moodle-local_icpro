@@ -51,14 +51,20 @@ final class guard_test extends \advanced_testcase {
      * A learner cannot send marks past the player, however the address of the activity is written.
      */
     public function test_foreign_statements(): void {
-        $cm = $this->generator->activity($this->course, $this->generator->question_set([$this->generator->choice('q')]), ['shield' => 1]);
+        $cm = $this->generator->activity(
+            $this->course,
+            $this->generator->question_set([$this->generator->choice('q')]),
+            ['shield' => 1]
+        );
         $this->setUser($this->student);
         foreach (['', '?subContentId=q', '.0'] as $end) {
             $statement = ['object' => ['id' => \core_xapi\iri::generate($cm->context->id . $end, 'activity')]];
             foreach ([$statement, [$statement]] as $request) {
                 try {
-                    guard::check_webservice('core_xapi_statement_post',
-                        ['component' => 'mod_h5pactivity', 'requestjson' => json_encode($request)]);
+                    guard::check_webservice(
+                        'core_xapi_statement_post',
+                        ['component' => 'mod_h5pactivity', 'requestjson' => json_encode($request)]
+                    );
                     $this->fail('Not refused: ' . $end);
                 } catch (\moodle_exception $e) {
                     $this->assertSame('error_protected', $e->errorcode);
@@ -66,7 +72,10 @@ final class guard_test extends \advanced_testcase {
             }
         }
         config::save($cm->id, ['shield' => 0]);
-        guard::check_webservice('core_xapi_statement_post', ['component' => 'mod_h5pactivity', 'requestjson' => json_encode($statement)]);
+        guard::check_webservice(
+            'core_xapi_statement_post',
+            ['component' => 'mod_h5pactivity', 'requestjson' => json_encode($statement)]
+        );
     }
 
     /**
@@ -74,9 +83,14 @@ final class guard_test extends \advanced_testcase {
      */
     public function test_files(): void {
         global $DB;
-        $cm = $this->generator->activity($this->course, $this->generator->question_set([$this->generator->choice('q')]), ['shield' => 1]);
+        $cm = $this->generator->activity(
+            $this->course,
+            $this->generator->question_set([$this->generator->choice('q')]),
+            ['shield' => 1]
+        );
         $file = package::of_activity($cm->id);
-        $h5pid = $DB->insert_record('h5p', (object) ['jsoncontent' => '{}', 'mainlibraryid' => 1, 'pathnamehash' => $file->get_pathnamehash(),
+        $h5pid = $DB->insert_record('h5p', (object) ['jsoncontent' => '{}', 'mainlibraryid' => 1,
+            'pathnamehash' => $file->get_pathnamehash(),
             'contenthash' => $file->get_contenthash(), 'timecreated' => 1, 'timemodified' => 1, 'displayoptions' => 0]);
         $system = \context_system::instance()->id;
         $requests = [
@@ -103,8 +117,12 @@ final class guard_test extends \advanced_testcase {
      */
     public function test_separate_groups(): void {
         global $DB;
-        $cm = $this->generator->activity($this->course, $this->generator->question_set([$this->generator->choice('q')]), [],
-            ['groupmode' => SEPARATEGROUPS]);
+        $cm = $this->generator->activity(
+            $this->course,
+            $this->generator->question_set([$this->generator->choice('q')]),
+            [],
+            ['groupmode' => SEPARATEGROUPS]
+        );
         $teacher = $this->getDataGenerator()->create_and_enrol($this->course, 'teacher');
         $other = $this->getDataGenerator()->create_and_enrol($this->course, 'student');
         $group = $this->getDataGenerator()->create_group(['courseid' => $this->course->id]);

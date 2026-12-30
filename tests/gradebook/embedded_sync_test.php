@@ -60,9 +60,11 @@ final class embedded_sync_test extends \advanced_testcase {
             'completion' => COMPLETION_TRACKING_MANUAL]);
         $context = \context_module::instance($page->cmid);
         foreach ($names as $index => $name) {
-            get_file_storage()->create_file_from_pathname(['contextid' => $context->id, 'component' => 'mod_page',
+            get_file_storage()->create_file_from_pathname(
+                ['contextid' => $context->id, 'component' => 'mod_page',
                 'filearea' => 'content', 'itemid' => 0, 'filepath' => '/', 'filename' => $name],
-                $this->generator->package($this->generator->question_set([$this->generator->choice("q$index")])));
+                $this->generator->package($this->generator->question_set([$this->generator->choice("q$index")]))
+            );
         }
         config::save($page->cmid, ['embedded' => 1, 'embeddedmax' => 50]);
         embedded_sync::settings_changed($page->cmid);
@@ -98,8 +100,10 @@ final class embedded_sync_test extends \advanced_testcase {
         $cm = $this->page(['a.h5p', 'b.h5p']);
         $this->assertCount(2, embedded_sync::items($cm));
         $this->setUser($this->student);
-        $this->assertSame(['stored' => true, 'done' => 1, 'total' => 2],
-            embedded_sync::store($cm, $this->url($cm, 'a.h5p'), $this->scored(3, 4)));
+        $this->assertSame(
+            ['stored' => true, 'done' => 1, 'total' => 2],
+            embedded_sync::store($cm, $this->url($cm, 'a.h5p'), $this->scored(3, 4))
+        );
         embedded_sync::store($cm, $this->url($cm, 'a.h5p'), $this->scored(1, 4));
         $grade = fn() => (float) grade_get_grades($this->course->id, 'mod', 'page', $cm->instance, $this->student->id)
             ->items[0]->grades[$this->student->id]->grade;

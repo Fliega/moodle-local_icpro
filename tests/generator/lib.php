@@ -120,10 +120,15 @@ class local_icpro_generator extends component_generator_base {
     ): cm_info {
         global $USER;
         $draft = file_get_unused_draft_itemid();
-        get_file_storage()->create_file_from_pathname(['contextid' => context_user::instance($USER->id)->id, 'component' => 'user',
+        get_file_storage()->create_file_from_pathname(
+            ['contextid' => context_user::instance($USER->id)->id, 'component' => 'user',
             'filearea' => 'draft', 'itemid' => $draft, 'filepath' => '/', 'filename' => 'test.h5p', 'userid' => $USER->id],
-            $this->package($params, $library));
-        $activity = $this->datagenerator->create_module('h5pactivity', $record + ['course' => $course->id, 'packagefile' => $draft]);
+            $this->package($params, $library)
+        );
+        $activity = $this->datagenerator->create_module(
+            'h5pactivity',
+            $record + ['course' => $course->id, 'packagefile' => $draft]
+        );
         if ($config) {
             \local_icpro\local\config::save((int) $activity->cmid, $config);
         }

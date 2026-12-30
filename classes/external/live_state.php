@@ -85,6 +85,7 @@ class live_state extends base {
             'left' => new external_value(PARAM_INT, 'Seconds left'),
             'text' => new external_value(PARAM_RAW, 'Question as plain text'),
             'options' => new external_multiple_structure(new external_value(PARAM_RAW, 'Option as plain text')),
+            'single' => new external_value(PARAM_BOOL, 'Whether one option is right'),
             'correct' => new external_multiple_structure(new external_value(PARAM_INT, 'Position of a right option')),
             'players' => new external_value(PARAM_INT, 'People in the round', VALUE_OPTIONAL),
             'answered' => new external_value(PARAM_INT, 'Answers, or whether the person has answered', VALUE_OPTIONAL),

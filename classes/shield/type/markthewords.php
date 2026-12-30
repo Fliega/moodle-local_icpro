@@ -77,6 +77,8 @@ class markthewords extends question {
     protected function hide(random $random): void {
         // Two asterisks stand for one that is shown, single ones mark the answers.
         $this->params->textField = preg_replace('/(?<!\*)\*(?!\*)/', '', (string) ($this->params->textField ?? ''));
+        // For the script in assets/bridge.js.
+        $this->params->behaviour->icproshield = true;
     }
 
     #[\Override]

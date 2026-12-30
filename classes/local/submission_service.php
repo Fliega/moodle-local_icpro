@@ -55,7 +55,7 @@ class submission_service {
      * @param string $submissionid Chosen by the browser; the same id is taken only once.
      * @param \stdClass $statements Lists of xAPI statements by number of the item.
      * @param int $duration Seconds the learner worked.
-     * @return \stdClass Answer for the player: status (stored, hidden or preview), raw, max, scaled, left.
+     * @return \stdClass Answer for the player: status (stored, hidden or preview), raw, max, scaled, left, waiting.
      */
     public function submit(string $token, string $submissionid, \stdClass $statements, int $duration): \stdClass {
         global $USER;
@@ -83,6 +83,7 @@ class submission_service {
                 'max' => $result['max'],
                 'scaled' => $result['max'] ? round($result['raw'] / $result['max'], 4) : 0,
                 'left' => $left === null ? -1 : max(0, $left - (int) ($attemptid > 0)),
+                'waiting' => $attemptid && $this->config->manual ? result_listener::count_open($result['items']) : 0,
             ];
             if ($attemptid && $this->config->shield && $this->is_grade_hidden()) {
                 $answer = (object) (['status' => 'hidden', 'raw' => 0, 'max' => 0, 'scaled' => 0] + (array) $answer);

@@ -111,8 +111,10 @@ final class session_manager_test extends \advanced_testcase {
         $live = $this->start();
         \local_icpro\external\live_control::execute($live->id, 'next');
         $this->setUser($this->student);
-        $state = \core_external\external_api::clean_returnvalue(\local_icpro\external\live_state::execute_returns(),
-            \local_icpro\external\live_state::execute($live->id));
+        $state = \core_external\external_api::clean_returnvalue(
+            \local_icpro\external\live_state::execute_returns(),
+            \local_icpro\external\live_state::execute($live->id)
+        );
         $this->assertSame(['', [], false], [$state['text'], $state['options'], $state['joined']]);
         session_manager::join($live, (int) $this->student->id, 'Ada');
         $this->assertSame('A < B & C?', \local_icpro\external\live_state::execute($live->id)['text']);

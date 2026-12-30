@@ -102,6 +102,7 @@ class submit_attempt extends base {
             'max' => new external_value(PARAM_INT, 'Highest possible points'),
             'scaled' => new external_value(PARAM_FLOAT, 'Result from 0 to 1'),
             'left' => new external_value(PARAM_INT, 'Attempts left, -1 without a limit'),
+            'waiting' => new external_value(PARAM_INT, 'Answers that a teacher has to grade'),
         ]);
     }
 }

@@ -348,11 +348,13 @@ class session_manager {
      */
     public static function public_state(\stdClass $live): array {
         $state = ['state' => $live->state, 'position' => $live->position, 'count' => count($live->questions),
-            'seconds' => $live->seconds, 'left' => 0, 'text' => '', 'options' => [], 'correct' => []];
+            'seconds' => $live->seconds, 'left' => 0, 'text' => '', 'options' => [], 'single' => false,
+            'correct' => []];
         if ($live->state === self::QUESTION || $live->state === self::REVEAL) {
             $question = $live->questions[$live->position];
             $state['text'] = $question['text'];
             $state['options'] = $question['options'];
+            $state['single'] = count($question['correct']) === 1;
             if ($live->state === self::QUESTION) {
                 $state['left'] = max(0, (int) ceil($live->seconds - (microtime(true) - $live->begun)));
             } else {

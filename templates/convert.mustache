@@ -83,21 +83,23 @@
     <section class="icpro-tool">
         <h3>{{#str}}convert_tobank, local_icpro{{/str}}</h3>
         <p>{{#str}}convert_tobank_help, local_icpro{{/str}}</p>
-        {{#hastargets}}
+        {{#haspackages}}
         <form method="post" action="{{action}}">
             <input type="hidden" name="sesskey" value="{{sesskey}}">
             <div class="mb-3">
                 <label for="icpro-bank-package">{{#str}}convert_package, local_icpro{{/str}}</label>
                 <select id="icpro-bank-package" name="package" class="form-select">{{#packages}}<option value="{{value}}">{{name}}</option>{{/packages}}</select>
             </div>
-            <div class="mb-3">
+            {{#canquiz}}<button type="submit" class="btn btn-primary" name="action" value="quiz">{{#str}}convert_quiz, local_icpro{{/str}}</button>{{/canquiz}}
+            {{#hastargets}}
+            <div class="my-3">
                 <label for="icpro-target">{{#str}}category{{/str}}</label>
                 <select id="icpro-target" name="target" class="form-select">{{#targets}}<option value="{{value}}">{{name}}</option>{{/targets}}</select>
             </div>
-            <button type="submit" class="btn btn-primary" name="action" value="bank">{{#str}}convert_import, local_icpro{{/str}}</button>
-            {{#canquiz}}<button type="submit" class="btn btn-secondary" name="action" value="quiz">{{#str}}convert_quiz, local_icpro{{/str}}</button>{{/canquiz}}
+            <button type="submit" class="btn btn-secondary" name="action" value="bank">{{#str}}convert_import, local_icpro{{/str}}</button>
+            {{/hastargets}}
         </form>
-        {{/hastargets}}
-        {{^hastargets}}<p>{{#str}}convert_notargets, local_icpro{{/str}}</p>{{/hastargets}}
+        {{/haspackages}}
+        {{^haspackages}}<p>{{#str}}convert_nopackages, local_icpro{{/str}}</p>{{/haspackages}}
     </section>
 </div>

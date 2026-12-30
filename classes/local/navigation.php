@@ -167,4 +167,18 @@ class navigation {
         return $OUTPUT->render_from_template('local_icpro/tabs', ['tabs' => $list,
             'title' => get_string('tab_' . $current, 'local_icpro')]);
     }
+
+    /**
+     * Layout of pages that live in a frame or fill the screen: no menus, and no links to the next activity.
+     *
+     * @param \moodle_page $page
+     */
+    public static function bare(\moodle_page $page): void {
+        $page->set_pagelayout('embedded');
+        $page->activityheader->disable();
+        if (method_exists($page, 'set_show_navigation_footer')) {
+            // Moodle 5.3 and later.
+            $page->set_show_navigation_footer(false);
+        }
+    }
 }

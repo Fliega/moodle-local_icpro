@@ -50,8 +50,10 @@ class multichoice extends question {
     protected function hide(random $random): void {
         $this->params->behaviour->type = $this->is_single() ? 'single' : 'multi';
         foreach ((array) ($this->params->answers ?? []) as $answer) {
-            $answer->correct = false;
-            unset($answer->tipsAndFeedback, $answer->weight);
+            // The same for all of them. With none, H5P would take an empty question for a right answer and show it as done.
+            $answer->correct = true;
+            $answer->tipsAndFeedback = new \stdClass();
+            unset($answer->weight);
         }
     }
 

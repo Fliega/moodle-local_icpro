@@ -33,11 +33,10 @@ $pageurl = new moodle_url('/local/icpro/player.php', $url === '' ? ['id' => $cm-
 $PAGE->set_url($pageurl);
 require_login($course, true, $cm);
 
-$PAGE->set_pagelayout('embedded');
+\local_icpro\local\navigation::bare($PAGE);
 $PAGE->add_body_class('icpro-embedded');
 $PAGE->set_title($cm->get_formatted_name());
 $PAGE->set_heading($cm->get_formatted_name());
-$PAGE->activityheader->disable();
 \local_icpro\local\player_renderer_factory::install($PAGE);
 
 $page = $url === '' ? new \local_icpro\local\activity_player($cm) : new \local_icpro\local\embedded_player($cm, $url);

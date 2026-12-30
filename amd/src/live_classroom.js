@@ -292,6 +292,10 @@ export const play = (liveid) => {
             button.append(make('span', 'icpro-live-letter', letter(index)), make('span', '', text));
             button.addEventListener('click', () => {
                 button.setAttribute('aria-pressed', button.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+                if (state.single) {
+                    answer();
+                    return;
+                }
                 send.hidden = !chosen().length;
             });
             return button;

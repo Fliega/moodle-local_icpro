@@ -63,9 +63,11 @@ class dragquestion extends question {
     #[\Override]
     protected function hide(random $random): void {
         $zones = array_map('strval', array_keys($this->zones()));
+        $draggable = array_keys(array_filter($this->elements(), fn($element) => !empty($element->dropZones)));
         foreach ($this->zones() as $zone) {
-            $zone->correctElements = [];
-            unset($zone->tipsAndFeedback);
+            // The same for all of them. With none, H5P would show a task without an answer as done.
+            $zone->correctElements = array_map('strval', $draggable);
+            $zone->tipsAndFeedback = new \stdClass();
         }
         foreach ($this->elements() as $element) {
             if (!empty($element->dropZones)) {

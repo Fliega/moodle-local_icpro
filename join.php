@@ -62,7 +62,7 @@ if ($live) {
     }
     $joined = session_manager::player_state($live, $USER->id)['joined'];
 }
-$PAGE->set_pagelayout('embedded');
+\local_icpro\local\navigation::bare($PAGE);
 $PAGE->add_body_class('icpro-live-page');
 if ($live && $joined) {
     $PAGE->requires->js_call_amd('local_icpro/live_classroom', 'play', [$live->id]);

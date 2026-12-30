@@ -48,9 +48,11 @@ final class question_test extends \advanced_testcase {
         $blanks = ['questions' => ['<p>The *cat/dog* has *4:a tip* legs</p>', '<p>Weight *2.5*</p>'],
             'behaviour' => ['caseSensitive' => false]];
         $strict = ['questions' => ['*Berlin*'], 'behaviour' => ['caseSensitive' => true]];
-        $spelling = ['questions' => ['*photosynthesis*'], 'behaviour' => ['acceptSpellingErrors' => true, 'caseSensitive' => false]];
+        $spelling = ['questions' => ['*photosynthesis*'],
+            'behaviour' => ['acceptSpellingErrors' => true, 'caseSensitive' => false]];
         $drag = ['question' => ['task' => [
-            'elements' => [['dropZones' => ['0', '1']], ['dropZones' => ['0', '1']], ['dropZones' => ['0', '1'], 'multiple' => true]],
+            'elements' => [['dropZones' => ['0', '1']], ['dropZones' => ['0', '1']],
+                ['dropZones' => ['0', '1'], 'multiple' => true]],
             'dropZones' => [['correctElements' => ['0', '2']], ['correctElements' => ['1', '2']]],
         ]], 'behaviour' => ['applyPenalties' => true]];
         return [

@@ -79,8 +79,11 @@ final class analytics_test extends \advanced_testcase {
      */
     public function test_events_and_replay(): void {
         global $DB;
-        $cm = $this->generator->activity($this->course, $this->generator->question_set([$this->generator->choice('q')]),
-            ['telemetry' => 1, 'lockdown' => 1]);
+        $cm = $this->generator->activity(
+            $this->course,
+            $this->generator->question_set([$this->generator->choice('q')]),
+            ['telemetry' => 1, 'lockdown' => 1]
+        );
         $config = config::get($cm->id);
         $session = session::open($config, (int) $this->student->id);
         $DB->set_field('local_icpro_session', 'timecreated', time() - 100, ['id' => $session->id]);
@@ -102,7 +105,11 @@ final class analytics_test extends \advanced_testcase {
      * Nobody can have watched more than time allows.
      */
     public function test_watched_share_is_limited(): void {
-        $cm = $this->generator->activity($this->course, $this->generator->question_set([$this->generator->choice('q')]), ['telemetry' => 1]);
+        $cm = $this->generator->activity(
+            $this->course,
+            $this->generator->question_set([$this->generator->choice('q')]),
+            ['telemetry' => 1]
+        );
         $config = config::get($cm->id);
         $session = session::open($config, (int) $this->student->id);
         telemetry::record($config, $session, [(object) ['type' => 'watched', 'time' => 1000, 'max' => 1000]]);

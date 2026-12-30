@@ -50,8 +50,11 @@ final class privacy_test extends \core_privacy\tests\provider_testcase {
         $course = $this->getDataGenerator()->create_course();
         $generator = $this->getDataGenerator()->get_plugin_generator('local_icpro');
         $essay = $generator->part('H5P.Essay', ['taskDescription' => 'Describe a leaf'], 'e');
-        $cm = $generator->activity($course, $generator->question_set([$generator->choice('q'), $essay]),
-            ['shield' => 1, 'manual' => 1, 'telemetry' => 1, 'lockdown' => 1]);
+        $cm = $generator->activity(
+            $course,
+            $generator->question_set([$generator->choice('q'), $essay]),
+            ['shield' => 1, 'manual' => 1, 'telemetry' => 1, 'lockdown' => 1]
+        );
         $users = [$this->getDataGenerator()->create_and_enrol($course, 'student'),
             $this->getDataGenerator()->create_and_enrol($course, 'student')];
         $teacher = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
@@ -62,9 +65,17 @@ final class privacy_test extends \core_privacy\tests\provider_testcase {
         foreach ($users as $user) {
             $this->setUser($user);
             $session = session::open($config, (int) $user->id);
-            \local_icpro\analytics\telemetry::record($config, $session, [(object) ['type' => 'opened'], (object) ['type' => 'copy']]);
-            (new submission_service($cm, $config))->submit($session->token, 'a',
-                $generator->statements(['q' => '1', 'e' => 'Leaf of ' . $user->id]), 5);
+            \local_icpro\analytics\telemetry::record(
+                $config,
+                $session,
+                [(object) ['type' => 'opened'], (object) ['type' => 'copy']]
+            );
+            (new submission_service($cm, $config))->submit(
+                $session->token,
+                'a',
+                $generator->statements(['q' => '1', 'e' => 'Leaf of ' . $user->id]),
+                5
+            );
             \local_icpro\live\session_manager::join($live, (int) $user->id, 'Name' . $user->id);
             \local_icpro\live\session_manager::answer($live, (int) $user->id, 0, [0]);
         }
@@ -114,7 +125,9 @@ final class privacy_test extends \core_privacy\tests\provider_testcase {
         $data = writer::with_context($cm->context)->get_data([$root, get_string('privacy:path:submission', 'local_icpro')]);
         $this->assertCount(1, $data->rows);
         $this->assertSame('Leaf of ' . $first->id, $data->rows[0]->response);
-        $this->assertNotEmpty(writer::with_context($cm->context)->get_data([$root, get_string('privacy:path:live', 'local_icpro')]));
+        $this->assertNotEmpty(
+            writer::with_context($cm->context)->get_data([$root, get_string('privacy:path:live', 'local_icpro')])
+        );
 
         $files = writer::with_context($cm->context)->get_files([$root, get_string('privacy:path:submission', 'local_icpro')]);
         $this->assertCount(1, $files);
@@ -127,7 +140,8 @@ final class privacy_test extends \core_privacy\tests\provider_testcase {
         provider::delete_data_for_users(new approved_userlist($cm->context, 'local_icpro', [$teacher->id]));
         $this->assertEquals([0], $DB->get_fieldset_select('local_icpro_submission', 'graderid', ''));
         provider::delete_data_for_all_users_in_context($cm->context);
-        foreach (['session', 'telemetry', 'integrity', 'submission', 'progress', 'recall', 'live', 'live_player', 'live_answer'] as $table) {
+        $tables = ['session', 'telemetry', 'integrity', 'submission', 'progress', 'recall', 'live', 'live_player', 'live_answer'];
+        foreach ($tables as $table) {
             $this->assertSame(0, $DB->count_records('local_icpro_' . $table), $table);
         }
     }
@@ -141,22 +155,40 @@ final class privacy_test extends \core_privacy\tests\provider_testcase {
         require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
         [$cm, [$first]] = $this->prepare();
         $generator = $this->getDataGenerator()->get_plugin_generator('local_icpro');
-        $item = $generator->bank_item(\context_course::instance($cm->course), $generator->question_set([$generator->choice('p')]), 'P');
+        $item = $generator->bank_item(
+            \context_course::instance($cm->course),
+            $generator->question_set([$generator->choice('p')]),
+            'P'
+        );
         \local_icpro\local\pool::choose($cm->id, [$item]);
         \local_icpro\local\remediation::save($cm, (object) ['id' => 0, 'subcontent' => 'q', 'title' => 'A & B', 'content' => 'Help',
             'contentformat' => FORMAT_HTML, 'contentid' => 0, 'minpercent' => 50]);
 
-        $backup = new \backup_controller(\backup::TYPE_1COURSE, $cm->course, \backup::FORMAT_MOODLE, \backup::INTERACTIVE_NO,
-            \backup::MODE_SAMESITE, get_admin()->id);
+        $backup = new \backup_controller(
+            \backup::TYPE_1COURSE,
+            $cm->course,
+            \backup::FORMAT_MOODLE,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_SAMESITE,
+            get_admin()->id
+        );
         $id = $backup->get_backupid();
         $backup->execute_plan();
         $results = $backup->get_results();
-        $results['backup_destination']->extract_to_pathname(get_file_packer('application/vnd.moodle.backup'),
-            make_backup_temp_directory($id));
+        $results['backup_destination']->extract_to_pathname(
+            get_file_packer('application/vnd.moodle.backup'),
+            make_backup_temp_directory($id)
+        );
         $backup->destroy();
         $newid = \restore_dbops::create_new_course('New', 'new', get_course($cm->course)->category);
-        $restore = new \restore_controller($id, $newid, \backup::INTERACTIVE_NO, \backup::MODE_SAMESITE, get_admin()->id,
-            \backup::TARGET_NEW_COURSE);
+        $restore = new \restore_controller(
+            $id,
+            $newid,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_SAMESITE,
+            get_admin()->id,
+            \backup::TARGET_NEW_COURSE
+        );
         $this->assertTrue($restore->execute_precheck());
         $restore->execute_plan();
         $restore->destroy();

@@ -131,6 +131,33 @@ const whenReady = async(index) => {
 };
 
 /**
+ * The last button of a question set asks to hand in. By itself it would only hide the questions.
+ *
+ * @param {number} index
+ */
+const joinFinish = (index) => {
+    (frames[index].H5P.icpro || []).filter((part) => part.name === 'H5P.QuestionSet').forEach(({instance}) => {
+        const move = instance.moveQuestion;
+        if (typeof move !== 'function') {
+            return;
+        }
+        instance.moveQuestion = function(direction) {
+            const state = instance.getCurrentState();
+            if (state.answers && state.progress + direction >= state.answers.length) {
+                // With several items, the learner goes on to the next one first.
+                if (index < config.items.length - 1) {
+                    show(index + 1);
+                } else {
+                    ask();
+                }
+                return undefined;
+            }
+            return move.call(instance, direction);
+        };
+    });
+};
+
+/**
  * Start one item.
  *
  * @param {number} index
@@ -151,6 +178,9 @@ const start = async(index) => {
         }
         Telemetry.attach(frame);
         attachRecorders(index);
+        if (config.single) {
+            joinFinish(index);
+        }
         holder.classList.add('icpro-ready');
     } else {
         showMessage(await getString('error_start', 'local_icpro'), 'danger');
@@ -334,11 +364,14 @@ const showResult = async(answer) => {
     const panel = region('result');
     const percent = Math.round(answer.scaled * 100);
     panel.style.setProperty('--icpro-share', percent);
-    region('result-percent').textContent = answer.status === 'hidden' || !answer.max ? '' : percent + ' %';
-    region('result-ring').hidden = answer.status === 'hidden' || !answer.max;
-    const key = {hidden: 'result_hidden', preview: 'result_preview'}[answer.status] || 'result_points';
+    // A share of the points would mislead as long as a teacher has to grade a part.
+    const open = answer.status === 'hidden' || !answer.max || answer.waiting > 0;
+    region('result-percent').textContent = open ? '' : percent + ' %';
+    region('result-ring').hidden = open;
+    const key = {hidden: 'result_hidden', preview: 'result_preview'}[answer.status]
+        || (answer.waiting ? 'result_waiting' : 'result_points');
     region('result-text').textContent = await getString(answer.max || key === 'result_hidden' ? key : 'result_open',
-        'local_icpro', {raw: answer.raw, max: answer.max});
+        'local_icpro', {raw: answer.raw, max: answer.max, open: answer.waiting});
     action('again').hidden = answer.left === 0;
     panel.hidden = false;
     region('items').hidden = true;
@@ -374,7 +407,9 @@ const ask = async() => {
     const open = config.items.reduce((sum, cid, index) => {
         const list = statementsOf(index).filter((statement) => statement.result);
         const parts = list.length > 1 ? list.slice(1) : list;
-        return sum + (parts.length ? parts.filter((statement) => !statement.result.response).length : 1);
+        // Gaps without a text still have separators between them.
+        const empty = parts.filter((part) => !String(part.result.response || '').replaceAll('[,]', '').trim());
+        return sum + (parts.length ? empty.length : 1);
     }, 0);
     region('confirm-text').textContent = await getString(open ? 'handin_open' : 'handin_sure', 'local_icpro', open);
     region('confirm').hidden = false;

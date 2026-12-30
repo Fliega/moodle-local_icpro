@@ -73,13 +73,20 @@ final class rubric_test extends \advanced_testcase {
     public function test_grading(): void {
         global $DB;
         $essay = $this->generator->part('H5P.Essay', ['taskDescription' => 'Describe a leaf'], 'e');
-        $cm = $this->generator->activity($this->course, $this->generator->question_set([$this->generator->choice('q'), $essay]),
-            ['shield' => 1, 'manual' => 1, 'rubric' => rubric::from_text('Content | thin = 0 | good = 2 | rich = 4')->to_json()]);
+        $cm = $this->generator->activity(
+            $this->course,
+            $this->generator->question_set([$this->generator->choice('q'), $essay]),
+            ['shield' => 1, 'manual' => 1, 'rubric' => rubric::from_text('Content | thin = 0 | good = 2 | rich = 4')->to_json()]
+        );
         $this->setUser($this->student);
         $config = config::get($cm->id);
         $session = session::open($config, (int) $this->student->id);
-        (new submission_service($cm, $config))->submit($session->token, 'a',
-            $this->generator->statements(['q' => '0', 'e' => 'It is <b>green</b>']), 5);
+        (new submission_service($cm, $config))->submit(
+            $session->token,
+            'a',
+            $this->generator->statements(['q' => '0', 'e' => 'It is <b>green</b>']),
+            5
+        );
         $teacher = $this->getDataGenerator()->create_and_enrol($this->course, 'teacher');
         $this->setUser($teacher);
         $answers = rubric_grader::answers($cm, false);

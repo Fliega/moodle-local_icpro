@@ -84,7 +84,7 @@ class replay {
                 'part' => $row->subcontent ? ($parts[$row->subcontent] ?? '') : '',
                 'detail' => str_replace('[,]', '; ', $detail),
                 'score' => (float) $row->maxscore
-                    ? format_float((float) $row->rawscore, 2, true, true) . ' / ' . format_float((float) $row->maxscore, 2, true, true)
+                    ? self::points($row->rawscore) . ' / ' . self::points($row->maxscore)
                     : '',
             ];
         }
@@ -105,5 +105,15 @@ class replay {
             $steps[$index]['index'] = $index;
         }
         return ['session' => $session, 'steps' => $steps];
+    }
+
+    /**
+     * Points in the number format of the language.
+     *
+     * @param mixed $value
+     * @return string
+     */
+    private static function points($value): string {
+        return format_float((float) $value, 2, true, true);
     }
 }

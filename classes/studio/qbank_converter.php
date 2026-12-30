@@ -29,6 +29,10 @@ use local_icpro\shield\type\question;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class qbank_converter {
+    /** @var string[] Review options of a quiz. */
+    private const REVIEW = ['attempt', 'correctness', 'maxmarks', 'marks', 'specificfeedback', 'generalfeedback',
+        'rightanswer', 'overallfeedback'];
+
     /** @var int Most questions of one package. */
     private const LIMIT = 200;
 
@@ -282,7 +286,7 @@ class qbank_converter {
                     '<responseformat>editor</responseformat><responserequired>1</responserequired>'
                     . '<responsefieldlines>10</responsefieldlines><attachments>0</attachments>'
                 );
-            } else if (question::create($node->library, $node->params)) {
+            } else if (!\local_icpro\shield\json_sanitizer::is_passive($node->library)) {
                 $left[] = $title;
             }
         }
@@ -413,6 +417,8 @@ class qbank_converter {
         require_once($CFG->dirroot . '/question/format.php');
         require_once($CFG->dirroot . '/question/format/xml/format.php');
         $content = package::read($file);
+        // A question of the bank has fixed numbers, so formulas get those of the first variant.
+        \local_icpro\shield\json_sanitizer::personalise($content->params, $content->library, (object) ['formulas' => 1], 1);
         [$xml, $count, $left] = self::to_xml($content->params, $content->library);
         if (!$count) {
             throw new \moodle_exception('error_noquestions', 'local_icpro');
@@ -444,15 +450,61 @@ class qbank_converter {
     }
 
     /**
-     * Create a quiz with questions.
+     * Create a hidden quiz with the questions of a package. They are stored in the question bank of the quiz itself.
+     *
+     * @param \stored_file $file
+     * @param \stdClass $course
+     * @param string $name
+     * @return array Course module id, ids of the questions and names of what was left out.
+     */
+    public static function to_quiz(\stored_file $file, \stdClass $course, string $name): array {
+        global $CFG, $DB;
+        require_once($CFG->libdir . '/questionlib.php');
+        $cmid = self::create_quiz($course, $name);
+        try {
+            $context = \context_module::instance($cmid);
+            // Before Moodle 5.0 the first function does not create the category.
+            $category = question_get_default_category($context->id, true) ?: question_make_default_categories([$context]);
+            [$ids, $left] = self::to_question_bank($file, (int) $category->id, $course);
+        } catch (\moodle_exception $e) {
+            // An empty quiz helps nobody.
+            self::delete_activity($course, $cmid);
+            throw $e;
+        }
+        $quiz = $DB->get_record('quiz', ['id' => get_coursemodule_from_id('quiz', $cmid)->instance], '*', MUST_EXIST);
+        $quiz->cmid = $cmid;
+        foreach ($ids as $id) {
+            quiz_add_quiz_question($id, $quiz, 0);
+        }
+        \mod_quiz\quiz_settings::create($quiz->id)->get_grade_calculator()->recompute_quiz_sumgrades();
+        return [$cmid, $ids, $left];
+    }
+
+    /**
+     * Delete an activity.
+     *
+     * @param \stdClass $course
+     * @param int $cmid
+     */
+    private static function delete_activity(\stdClass $course, int $cmid): void {
+        $actions = \core_courseformat\formatactions::cm($course);
+        if (method_exists($actions, 'delete')) {
+            // Moodle 5.2 and later.
+            $actions->delete($cmid);
+        } else {
+            course_delete_module($cmid);
+        }
+    }
+
+    /**
+     * Create a hidden quiz without questions.
      *
      * @param \stdClass $course
      * @param string $name
-     * @param int[] $ids
      * @return int Course module id.
      */
-    public static function to_quiz(\stdClass $course, string $name, array $ids): int {
-        global $CFG, $DB;
+    private static function create_quiz(\stdClass $course, string $name): int {
+        global $CFG;
         require_once($CFG->dirroot . '/course/modlib.php');
         require_once($CFG->dirroot . '/mod/quiz/locallib.php');
         require_capability('mod/quiz:addinstance', \context_course::instance($course->id));
@@ -470,13 +522,16 @@ class qbank_converter {
         $data->visible = 0;
         $data->quizpassword = '';
         $data->timeopen = $data->timeclose = 0;
-        $info = add_moduleinfo($data, $course);
-        $quiz = $DB->get_record('quiz', ['id' => $info->instance], '*', MUST_EXIST);
-        $quiz->cmid = $info->coursemodule;
-        foreach ($ids as $id) {
-            quiz_add_quiz_question($id, $quiz, 0);
+        $data->grade = (float) ($settings['maximumgrade'] ?? 10);
+        $data->sumgrades = 0;
+        $data->cmidnumber = '';
+        // The site stores the review options as bits, but the quiz expects the checkboxes of its form.
+        $times = ['during' => 0x10000, 'immediately' => 0x01000, 'open' => 0x00100, 'closed' => 0x00010];
+        foreach (self::REVIEW as $option) {
+            foreach ($times as $time => $bit) {
+                $data->{$option . $time} = (int) ((bool) ((int) ($settings['review' . $option] ?? 0) & $bit));
+            }
         }
-        \mod_quiz\quiz_settings::create($quiz->id)->get_grade_calculator()->recompute_quiz_sumgrades();
-        return (int) $info->coursemodule;
+        return (int) add_moduleinfo($data, $course)->coursemodule;
     }
 }

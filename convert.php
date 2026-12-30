@@ -81,18 +81,20 @@ if ($action !== '') {
                 : get_string('convert_done', 'local_icpro');
             redirect(new moodle_url('/contentbank/view.php', ['id' => $content->get_id()]), $text);
         } else if ($action === 'bank' || $action === 'quiz') {
-            $target = optional_param('target', 0, PARAM_INT);
-            if (!isset($targets[$target])) {
-                throw new moodle_exception('error_item', 'local_icpro');
-            }
-            [$ids, $left] = qbank_converter::to_question_bank(package_store::file($key), $target, $course);
-            $text = get_string('convert_imported', 'local_icpro', count($ids))
-                . ($left ? ' ' . get_string('convert_left', 'local_icpro', s(implode(', ', $left))) : '');
-            $url = $base;
             if ($action === 'quiz') {
                 $name = html_entity_decode($packages[$key]->name, ENT_QUOTES, 'UTF-8');
-                $url = new moodle_url('/mod/quiz/edit.php', ['cmid' => qbank_converter::to_quiz($course, $name, $ids)]);
+                [$cmid, $ids, $left] = qbank_converter::to_quiz(package_store::file($key), $course, $name);
+                $url = new moodle_url('/mod/quiz/edit.php', ['cmid' => $cmid]);
+            } else {
+                $target = optional_param('target', 0, PARAM_INT);
+                if (!isset($targets[$target])) {
+                    throw new moodle_exception('error_item', 'local_icpro');
+                }
+                [$ids, $left] = qbank_converter::to_question_bank(package_store::file($key), $target, $course);
+                $url = $base;
             }
+            $text = get_string('convert_imported', 'local_icpro', count($ids))
+                . ($left ? ' ' . get_string('convert_left', 'local_icpro', s(implode(', ', $left))) : '');
             redirect($url, $text, null, \core\output\notification::NOTIFY_SUCCESS);
         }
     } catch (moodle_exception $e) {
@@ -119,7 +121,7 @@ echo $OUTPUT->render_from_template('local_icpro/convert', [
     'sources' => $menu(array_map(fn($name) => html_entity_decode($name, ENT_QUOTES, 'UTF-8'), $sources), $categoryid),
     'hassources' => $sources && has_capability('moodle/contentbank:upload', $context),
     'targets' => $menu(array_map(fn($name) => html_entity_decode($name, ENT_QUOTES, 'UTF-8'), $targets)),
-    'hastargets' => $targets && $packages,
+    'hastargets' => (bool) $targets,
     'canquiz' => has_capability('mod/quiz:addinstance', $context),
     'category' => $categoryid,
     'questions' => $menu($questions),

@@ -112,7 +112,8 @@ final class formula_test extends \advanced_testcase {
      * A question can use the numbers of the content around it.
      */
     public function test_names_of_the_parent(): void {
-        $params = json_decode(json_encode(['intro' => '{{x = 6}}', 'questions' => [['library' => 'H5P.Text 1.1', 'subContentId' => 'a',
+        $params = json_decode(json_encode(['intro' => '{{x = 6}}', 'questions' => [[
+            'library' => 'H5P.Text 1.1', 'subContentId' => 'a',
             'params' => ['text' => '{{x * 7}}']]]]));
         (new formula_engine(1))->apply($params, 'H5P.QuestionSet');
         $this->assertSame('42', $params->questions[0]->params->text);

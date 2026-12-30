@@ -66,6 +66,16 @@ class json_sanitizer {
     }
 
     /**
+     * Whether a content type only shows something or holds others, so that it has no answers.
+     *
+     * @param string $library
+     * @return bool
+     */
+    public static function is_passive(string $library): bool {
+        return in_array($library, self::PASSIVE, true) || in_array($library, self::CONTAINERS, true);
+    }
+
+    /**
      * Put the numbers of an attempt into the parameters. This is the version the server marks with.
      *
      * @param \stdClass $params Changed in place.

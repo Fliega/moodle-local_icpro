@@ -30,6 +30,16 @@ use local_icpro\shield\json_sanitizer;
  */
 class result_listener {
     /**
+     * Number of answers that a teacher has to grade.
+     *
+     * @param array $items Marked questions.
+     * @return int
+     */
+    public static function count_open(array $items): int {
+        return count(array_filter($items, fn($item) => in_array($item->library, json_sanitizer::OPEN, true)));
+    }
+
+    /**
      * An attempt was stored.
      *
      * @param \cm_info $cm

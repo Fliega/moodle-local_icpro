@@ -46,6 +46,8 @@ class player_renderer_factory implements \core\output\renderer_factory\renderer_
      * @param \moodle_page $page
      */
     public static function install(\moodle_page $page): void {
+        // The login of the page may have used the theme already, which then keeps its factory. A fresh copy asks again.
+        $page->reload_theme();
         self::$original = $page->theme->rendererfactory;
         $page->theme->rendererfactory = self::class;
     }

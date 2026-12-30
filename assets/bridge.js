@@ -27,9 +27,19 @@
     }
     var create = H5P.newRunnable;
     H5P.icpro = [];
-    H5P.newRunnable = function(library) {
+    H5P.newRunnable = function(library, contentId, attachTo, skipResize, extras) {
+        if (extras && library && library.userDatas && library.userDatas.state) {
+            // H5P leaves the saved state out when it does not save by itself, and here the player saves.
+            extras.previousState = library.userDatas.state;
+        }
         var instance = create.apply(this, arguments);
         if (instance && library && library.library) {
+            if (library.params && library.params.behaviour && library.params.behaviour.icproshield) {
+                // Without marked words, the task would count as answered from the start.
+                instance.getAnswerGiven = function() {
+                    return Boolean(this.isAnswered);
+                };
+            }
             H5P.icpro.push({
                 name: library.library.split(' ')[0],
                 id: library.subContentId || '',

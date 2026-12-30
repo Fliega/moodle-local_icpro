@@ -27,7 +27,7 @@ const FLUSH = 15000;
 const MOST = 100;
 const SAMPLE = 500;
 const VERBS = ['interacted', 'answered', 'completed', 'progressed'];
-const STATES = {0: 'ended', 1: 'played', 2: 'paused'};
+const STATES = ['ended', 'played', 'paused'];
 
 let settings = null;
 let events = [];
