@@ -22,7 +22,7 @@ use local_icpro\local\config;
  * Manual grades for essays, recordings and documentation tools.
  *
  * @package    local_icpro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -156,11 +156,33 @@ class rubric_grader {
             'timegraded' => time(),
         ]);
         self::update_attempt($cm, $answers[$id]);
+        self::publish_feedback($cm, (int) $answers[$id]->userid, (int) $answers[$id]->attemptid);
         \local_icpro\event\answer_graded::create([
             'context' => $cm->context,
             'objectid' => $id,
             'relateduserid' => $answers[$id]->userid,
         ])->trigger();
+    }
+
+    /**
+     * Put the feedback for an attempt into the gradebook, where the learner reads it as soon as the grade is not hidden.
+     *
+     * @param \cm_info $cm
+     * @param int $userid
+     * @param int $attemptid
+     */
+    private static function publish_feedback(\cm_info $cm, int $userid, int $attemptid): void {
+        global $DB;
+        $where = 'attemptid = ? AND timegraded > 0';
+        $texts = $DB->get_records_select_menu(self::TABLE, $where, [$attemptid], 'id', 'id, feedback');
+        $texts = array_filter(array_map(fn($text) => trim((string) $text), $texts), fn($text) => $text !== '');
+        $grader = \mod_h5pactivity\local\manager::create_from_coursemodule($cm)->get_grader();
+        $grader->grade_item_update([$userid => [
+            'userid' => $userid,
+            'feedback' => implode("\n\n", $texts),
+            'feedbackformat' => FORMAT_PLAIN,
+            'datesubmitted' => $DB->get_field('h5pactivity_attempts', 'timemodified', ['id' => $attemptid]) ?: null,
+        ]]);
     }
 
     /**

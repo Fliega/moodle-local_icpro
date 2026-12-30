@@ -17,7 +17,7 @@
  * Collects what happens in an H5P: xAPI events, use of videos, clicks and changed answers.
  *
  * @module     local_icpro/telemetry
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

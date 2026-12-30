@@ -22,7 +22,7 @@ use local_icpro\output\h5p_renderer;
  * What the players for activities and for embedded H5P have in common.
  *
  * @package    local_icpro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -152,9 +152,20 @@ abstract class base_player {
         if ($settings) {
             $PAGE->requires->js_call_amd('local_icpro/lockdown', 'checkBrowser', [$settings]);
         }
-        return $output->render_from_template('local_icpro/player_message', [
-            'title' => get_string($key . '_title', 'local_icpro'),
-            'text' => get_string($key, 'local_icpro'),
-        ]);
+        return self::notice($output, get_string($key . '_title', 'local_icpro'), get_string($key, 'local_icpro'));
+    }
+
+    /**
+     * A message in place of the H5P. The script gives the frame around it a height, else nobody would see it.
+     *
+     * @param \renderer_base $output
+     * @param string $title
+     * @param string $text
+     * @return string
+     */
+    public static function notice(\renderer_base $output, string $title, string $text): string {
+        global $PAGE;
+        $PAGE->requires->js_call_amd('local_icpro/frame', 'showMessage');
+        return $output->render_from_template('local_icpro/player_message', ['title' => $title, 'text' => $text]);
     }
 }

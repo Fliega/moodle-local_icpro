@@ -18,7 +18,7 @@
  * Finds and repairs barriers in the H5P of a course.
  *
  * @package    local_icpro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -27,6 +27,7 @@ require('../../config.php');
 
 use local_icpro\local\navigation;
 use local_icpro\local\package;
+use local_icpro\local\text;
 use local_icpro\studio\ai_client;
 use local_icpro\studio\package_store;
 use local_icpro\studio\wcag_fixer;
@@ -51,7 +52,7 @@ if ($action !== '' && $key !== '') {
         if ($action === 'repair') {
             $done = wcag_fixer::repair(
                 $key,
-                optional_param_array('alt', [], PARAM_TEXT),
+                array_map(fn($alt) => text::plain($alt, 1000), optional_param_array('alt', [], PARAM_RAW)),
                 optional_param_array('captions', [], PARAM_RAW),
                 optional_param('contrast', 0, PARAM_BOOL),
                 substr(current_language(), 0, 2)

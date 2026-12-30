@@ -51,7 +51,7 @@
         </span>
         {{#preview}}<span class="badge bg-info text-dark">{{#str}}previewbadge, local_icpro{{/str}}</span>{{/preview}}
         {{#logged}}<span class="icpro-note">{{#str}}loggednote, local_icpro{{/str}}</span>{{/logged}}
-        {{#limited}}<span class="icpro-note">{{#str}}attemptsleft, local_icpro, {{left}}{{/str}}</span>{{/limited}}
+        {{#limited}}<span class="icpro-note" data-region="icpro-left">{{#str}}attemptsleft, local_icpro, {{left}}{{/str}}</span>{{/limited}}
     </div>
     {{/bar}}
     <div data-region="icpro-message" class="icpro-message" role="status" hidden></div>

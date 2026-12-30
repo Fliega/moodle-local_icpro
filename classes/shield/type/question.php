@@ -22,7 +22,7 @@ use local_icpro\local\random;
  * A question type of H5P whose answers the server knows how to hide and to mark.
  *
  * @package    local_icpro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

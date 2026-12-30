@@ -25,7 +25,7 @@ use local_icpro\local\submission_service;
  *
  * @package    local_icpro
  * @category   test
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  * @covers \local_icpro\gradebook\rubric
@@ -66,6 +66,7 @@ final class rubric_test extends \advanced_testcase {
         $this->assertNull($rubric->scaled([1, 7]));
         $this->assertSame($rubric->to_text(), rubric::from_json($rubric->to_json())->to_text());
         $this->assertSame([], rubric::from_json('{"x": [1, null]}')->criteria());
+        $this->assertSame('p<0.05 | wrong = 0 | right & clear = 2', rubric::from_text("p<0.05|wrong=0|right & clear=2")->to_text());
     }
 
     /**
@@ -102,14 +103,22 @@ final class rubric_test extends \advanced_testcase {
         $answer = reset($answers);
         $this->assertSame(['It is <b>green</b>', 'Describe a leaf'], [$answer->response, $answer->prompt]);
         $sink = $this->redirectEvents();
-        rubric_grader::grade($cm, (int) $answer->id, [1], null, 'Good start');
+        rubric_grader::grade($cm, (int) $answer->id, [1], null, 'Good, but p<0.05 is wrong');
         $this->assertCount(1, array_filter($sink->get_events(), fn($event) => $event instanceof \local_icpro\event\answer_graded));
         $attempt = $DB->get_record('h5pactivity_attempts', ['userid' => $this->student->id]);
         $this->assertEquals([3, 5], [$attempt->rawscore, $attempt->maxscore]);
         $this->assertEqualsWithDelta(60, $grade(), 0.01);
         $this->assertSame([], rubric_grader::answers($cm, false));
         $feedback = rubric_grader::feedback_for($cm->id, (int) $this->student->id);
-        $this->assertSame('Good start', reset($feedback)->feedback);
+        $this->assertSame('Good, but p<0.05 is wrong', reset($feedback)->feedback);
+        // The learner reads it in the own grade report, and an empty one goes away again.
+        $published = fn() => grade_get_grades($this->course->id, 'mod', 'h5pactivity', $cm->instance, $this->student->id)
+            ->items[0]->grades[$this->student->id];
+        $this->assertSame('Good, but p<0.05 is wrong', $published()->feedback);
+        $this->assertStringContainsString('p&lt;0.05', $published()->str_feedback);
+        rubric_grader::grade($cm, (int) $answer->id, [2], null, '');
+        $this->assertSame('', (string) $published()->feedback);
+        $this->assertEqualsWithDelta(100, $grade(), 0.01);
     }
 
     /**

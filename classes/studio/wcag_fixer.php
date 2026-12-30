@@ -24,7 +24,7 @@ use local_icpro\shield\content_tree;
  * Finds and repairs barriers in H5P packages: pictures without a description, weak contrast and videos without captions.
  *
  * @package    local_icpro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

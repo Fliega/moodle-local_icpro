@@ -18,7 +18,7 @@
  * Grades for essays, recordings and documentation tools.
  *
  * @package    local_icpro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -30,6 +30,7 @@ use local_icpro\gradebook\rubric;
 use local_icpro\gradebook\rubric_grader;
 use local_icpro\local\config;
 use local_icpro\local\navigation;
+use local_icpro\local\text;
 
 require_login();
 $id = required_param('id', PARAM_INT);
@@ -45,7 +46,7 @@ if (data_submitted()) {
     require_sesskey();
     if (optional_param('saverubric', 0, PARAM_BOOL)) {
         require_capability('local/icpro:configure', $cm->context);
-        $new = rubric::from_text(core_text::substr(optional_param('rubric', '', PARAM_TEXT), 0, 50000));
+        $new = rubric::from_text(text::plain(optional_param('rubric', '', PARAM_RAW), 50000));
         config::save($cm->id, ['rubric' => $new->to_json()]);
         redirect($base, get_string('changessaved'), null, \core\output\notification::NOTIFY_SUCCESS);
     }
@@ -57,7 +58,7 @@ if (data_submitted()) {
         $answerid,
         $levels,
         is_numeric($percent) ? (int) $percent : null,
-        optional_param('feedback', '', PARAM_TEXT)
+        text::plain(optional_param('feedback', '', PARAM_RAW), 10000)
     );
     // The next one that waits, or the first one after the last.
     $position = (int) array_search($answerid, $before);

@@ -18,7 +18,7 @@
  * Style sheet with the colours of the site for H5P. It holds nothing personal, so it needs no login and can be cached.
  *
  * @package    local_icpro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

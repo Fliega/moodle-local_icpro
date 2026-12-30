@@ -18,7 +18,7 @@
  * Shows an H5P with the functions of the plugin. It takes the place of the page of core for embedded H5P.
  *
  * @package    local_icpro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -46,7 +46,13 @@ $PAGE->set_title($cm->get_formatted_name());
 $PAGE->set_heading($cm->get_formatted_name());
 \local_icpro\local\player_renderer_factory::install($PAGE);
 
-$content = $page->render($OUTPUT);
+try {
+    $content = $page->render($OUTPUT);
+} catch (moodle_exception $e) {
+    // The error page of core has no height inside of the frame, so the learner would look at an empty space.
+    $text = $e->getMessage() . ($CFG->debugdeveloper && $e->debuginfo ? " ($e->debuginfo)" : '');
+    $content = \local_icpro\local\base_player::notice($OUTPUT, get_string('error'), $text);
+}
 echo $OUTPUT->header();
 echo $content;
 echo $OUTPUT->footer();

@@ -18,7 +18,7 @@
  * English texts of Interactive Content Pro.
  *
  * @package    local_icpro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -44,6 +44,7 @@ $string['answerkey'] = 'Answer key';
 $string['astable'] = 'Show as a table';
 $string['attempts'] = 'Attempts';
 $string['attempts_none'] = 'No attempt has been recorded yet.';
+$string['attemptsaved'] = 'Saved. Your result: {$a->raw} of {$a->max} points';
 $string['attemptsleft'] = 'Attempts left: {$a}';
 $string['back_attempts'] = 'Back to all attempts';
 $string['blueprint_autosync'] = 'Update by itself when the master changes';

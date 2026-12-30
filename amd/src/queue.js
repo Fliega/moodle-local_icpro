@@ -20,7 +20,7 @@
  * that comes and goes. Where the browser has no IndexedDB, the queue lives in memory.
  *
  * @module     local_icpro/queue
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

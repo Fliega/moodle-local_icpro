@@ -23,7 +23,7 @@ use local_icpro\local\pool;
  * Packages of a course that can be read and exchanged: activities and items of the content bank.
  *
  * @package    local_icpro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

@@ -22,7 +22,7 @@ use local_icpro\shield\type\question;
  * Marks the responses of an attempt with the parameters that never left the server.
  *
  * @package    local_icpro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

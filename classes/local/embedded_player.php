@@ -22,7 +22,7 @@ use local_icpro\gradebook\embedded_sync;
  * Player for H5P in the texts of pages, books, lessons and labels.
  *
  * @package    local_icpro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

@@ -23,7 +23,7 @@ namespace local_icpro\studio;
  * @covers \local_icpro\studio\qbank_converter
  * @covers \local_icpro\studio\h5p_factory
  * @covers \local_icpro\studio\pdf_exporter
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

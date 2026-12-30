@@ -20,7 +20,7 @@ namespace local_icpro\local;
  * Repeatable random numbers: the same seed always gives the same sequence, on every PHP version.
  *
  * @package    local_icpro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

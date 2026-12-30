@@ -17,7 +17,7 @@
  * Texts of the player. All are loaded at the start, because without a connection it would be too late for them.
  *
  * @module     local_icpro/texts
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -26,6 +26,7 @@ import {get_strings as getStrings} from 'core/str';
 /** Names of the values in each text; "a" stands for a single value. */
 const VALUES = {
     'attemptsaved': ['raw', 'max'],
+    'attemptsleft': ['a'],
     'error_session': [],
     'error_start': [],
     'fullscreenback': [],

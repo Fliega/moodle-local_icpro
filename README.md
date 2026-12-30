@@ -97,17 +97,17 @@ and fast right answers give more points. At the end there is a podium. The round
 
 ## Quality
 
-Version 1.0.0:
+Version 1.0.1, the row "Full course" from version 1.0.0:
 
 | What | How much |
 | --- | --- |
-| Unit tests | 111 tests with 464 checks, on Moodle 4.5 and 5.3, each with PostgreSQL, MariaDB and MySQL 8.4 |
-| Browser tests | 9 scenarios with 163 steps in Chrome, on Moodle 4.5 and 5.3, with accessibility checks (WCAG 2.2 AA) |
+| Unit tests | 113 tests with 521 checks, on Moodle 4.5 and 5.3, each with PostgreSQL, MariaDB and MySQL 8.4 |
+| Browser tests | 9 scenarios with 175 steps in Chrome and Firefox, on Moodle 4.5 and 5.3, with accessibility checks (WCAG 2.2 AA) |
 | Full course | 300 learners. 285 exams of 40 questions handed in, 80 ms on average, 127 ms at most |
 | Outage tests | No network, a server that does not answer, error 503, a lost answer and an ended login: nothing lost, nothing stored twice |
 | Backup | The full course with all attempts, grades and steps, backed up and restored with the same numbers |
 
-Not tested: a real Safe Exam Browser, the Moodle app, Firefox and Safari, and the services of OpenAI and Google. "Create with AI"
+Not tested: a real Safe Exam Browser, the Moodle app, Safari, and the services of OpenAI and Google. "Create with AI"
 was tried with a small model on an own computer. Tests cannot replace a trial on your own site.
 
 You want to repeat the tests? The steps are in the [test plan](docs/TEST_PLAN.md).
@@ -219,5 +219,5 @@ H5P is a project of its own, see [h5p.org](https://h5p.org). This plugin is not 
 
 ## License
 
-Copyright 2026 [Fliega](https://github.com/Fliega). Licensed under the [GNU General Public License v3 or later](LICENSE).
+Copyright 2026 [Fliega](http://fliega.com). Licensed under the [GNU General Public License v3 or later](LICENSE).
 Use at your own risk.

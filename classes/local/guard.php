@@ -20,7 +20,7 @@ namespace local_icpro\local;
  * Closes the ways around the player: the core page for embedded H5P, the package files and the web service of core.
  *
  * @package    local_icpro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
