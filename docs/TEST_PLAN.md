@@ -113,6 +113,15 @@ About 15 minutes.
 - [ ] TP-49 Give a Lesson 100 points and a grade to pass of 60, then switch on *Grade embedded H5P*. The gradebook has a second line
   with "(H5P)" in its name. Open and save the settings again: the grade to pass of the Lesson is still 60. (Unit test)
 
+- [ ] TP-34 With one attempt allowed, hand in and look at the line above: *Attempts left: 0*. Open the activity again: "No attempts
+  left" can be read at 1366 and at 390 pixels. Case of version 1.0.1. (Browser test)
+- [ ] TP-39 Grade an essay with the feedback "Good, but p<0.05 is wrong". The learner reads exactly this text under *Grades*. Clear the
+  feedback and save again: it is gone there too. Case of version 1.0.1. (Browser test)
+- [ ] TP-38 Write `p<0.05 | wrong = 0 | right = 2` as a line of a rubric, `p<0.05 & Co` as name in a live round, and `Leaf where p<0.05`
+  as description of a picture. All are shown as typed. Case of version 1.0.1. (Unit test)
+- [ ] TP-37 Answer an H5P inside of a Page, a Book and a Lesson with *Grade embedded H5P*. The line says *Answers saved*. Case of
+  version 1.0.1. (Browser test)
+
 ## Live rounds
 
 - [ ] TP-50 Two phones join. Both answer right: the faster one gets more points.

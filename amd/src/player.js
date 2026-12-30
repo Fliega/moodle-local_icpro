@@ -17,12 +17,13 @@
  * Player: restores the saved state, starts the H5P and hands in the answers.
  *
  * @module     local_icpro/player
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import {load as loadTexts, text as textOf} from 'local_icpro/texts';
 import Pending from 'core/pending';
+import * as Frame from 'local_icpro/frame';
 import * as Queue from 'local_icpro/queue';
 import * as Lockdown from 'local_icpro/lockdown';
 import * as Remediation from 'local_icpro/micro_remediation';
@@ -52,17 +53,6 @@ const action = (name) => root.querySelector(`[data-action="icpro-${name}"]`);
  * @returns {string}
  */
 const stateId = () => [config.userid, config.cmid, config.token].join('/');
-
-/**
- * Tell the page around about the height.
- */
-const announceHeight = () => {
-    if (window.parent === window || document.fullscreenElement) {
-        return;
-    }
-    const scrollHeight = Math.ceil(root.getBoundingClientRect().height);
-    window.parent.postMessage({context: 'h5p', action: 'resize', scrollHeight}, '*');
-};
 
 /**
  * Show how the connection is.
@@ -400,6 +390,9 @@ const showResult = async(answer) => {
     region('result-text').textContent = textOf(answer.max || key === 'result_hidden' ? key : 'result_open',
         {raw: answer.raw, max: answer.max, open: answer.waiting});
     action('again').hidden = answer.left === 0;
+    if (region('left')) {
+        region('left').textContent = textOf('attemptsleft', answer.left);
+    }
     panel.hidden = false;
     region('items').hidden = true;
     [region('controls'), region('confirm')].forEach((element) => {
@@ -478,7 +471,7 @@ const show = async(index) => {
         // An item that started while it was hidden has measured nothing.
         frame.H5P.trigger(instanceOf(index), 'resize');
     }
-    announceHeight();
+    Frame.announce(root);
 };
 
 /**
@@ -525,6 +518,25 @@ const handleStatement = async(event, instance) => {
 };
 
 /**
+ * Message after an answer that was sent at once. An embedded H5P reports no points.
+ *
+ * @param {Object} answer
+ * @returns {string}
+ */
+const savedText = (answer) => {
+    if (config.mode === 'embedded') {
+        return answer.stored ? textOf('status_saved') : '';
+    }
+    if (answer.status === 'hidden') {
+        return textOf('result_hidden');
+    }
+    if (!answer.max) {
+        return textOf('status_saved');
+    }
+    return textOf(answer.status === 'preview' ? 'result_preview' : 'attemptsaved', {raw: answer.raw, max: answer.max});
+};
+
+/**
  * React to the queue.
  *
  * @param {string} name
@@ -542,8 +554,7 @@ const handleQueue = async(name, entry, detail) => {
                 showMessage('');
                 showResult(detail);
             } else {
-                showMessage(textOf(detail.status === 'preview' ? 'result_preview' : 'attemptsaved',
-                    {raw: detail.raw, max: detail.max}), 'success');
+                showMessage(savedText(detail), 'success');
                 setTimeout(() => showMessage(''), 6000);
             }
         }
@@ -640,8 +651,7 @@ export const init = async() => {
     if (config.remediate) {
         Remediation.init(Telemetry.add);
     }
-    new ResizeObserver(announceHeight).observe(root);
-    window.parent.postMessage({context: 'h5p', action: 'hello'}, '*');
+    Frame.follow(root);
     listenToButtons();
     listenToNetwork();
     window.H5P.externalDispatcher.on('xAPI', function(event) {

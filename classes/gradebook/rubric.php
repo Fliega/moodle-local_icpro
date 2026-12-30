@@ -16,11 +16,13 @@
 
 namespace local_icpro\gradebook;
 
+use local_icpro\local\text;
+
 /**
  * Criteria with levels and points.
  *
  * @package    local_icpro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -110,7 +112,7 @@ class rubric {
      * @return string
      */
     private static function text($value, int $length): string {
-        return is_scalar($value) ? \core_text::substr(trim(clean_param((string) $value, PARAM_TEXT)), 0, $length) : '';
+        return is_scalar($value) ? text::plain((string) $value, $length) : '';
     }
 
     /**

@@ -30,7 +30,7 @@ namespace local_icpro\studio;
  * @covers \local_icpro\studio\package_store
  * @covers \local_icpro\task\build_content
  * @covers \local_icpro\task\sync_blueprint
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

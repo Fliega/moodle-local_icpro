@@ -17,7 +17,7 @@
  * Shows the numbers behind a bar of the video heatmap, with the pointer or the arrow keys.
  *
  * @module     local_icpro/heatmap_viewer
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

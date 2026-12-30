@@ -22,7 +22,7 @@ namespace local_icpro\studio;
  * Works for files whose text is stored as text, as office programs and LaTeX write them. Scanned pages hold only pictures.
  *
  * @package    local_icpro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */

@@ -37,6 +37,12 @@ Feature: Exams and practice with H5P
     And I press "Yes, hand in"
     And I should see "1 of 1 points"
     And I should not see "New attempt"
+    And I should see "Attempts left: 0"
+    And I switch to the main frame
+    And I am on the "Exam: Cells" "h5pactivity activity" page
+    And the frame of the H5P should have a height
+    And I switch to "h5p-player" class iframe
+    And I should see "No attempts left"
     And I switch to the main frame
     And I am on the "Exam: Cells" "h5pactivity activity" page logged in as teacher
     And I navigate to "Interactive Content Pro" in current page administration
@@ -93,7 +99,10 @@ Feature: Exams and practice with H5P
     And I click on "Correct one" "text" in the ".h5p-question-content" "css_element"
     And I press "Check"
     And I switch to the main frame
-    And I wait "2" seconds
+    And I switch to "h5p-iframe" class iframe
+    And I should see "Answers saved"
+    And I should not see "undefined"
+    And I switch to the main frame
     And I am on the "BIO" "grades > User report > View" page
     Then the following should exist in the "user-grade" table:
       | Grade item       | Grade |

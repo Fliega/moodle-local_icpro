@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.0.1
+
+- Pages that replace the H5P, such as "No attempts left" or "Safe Exam Browser needed", and error messages of the player could not
+  be seen, because their frame had no height.
+- Feedback for an essay or a recording was stored but not shown to the learner. It is now in the gradebook and in the grade report
+  of the learner. To publish feedback from version 1.0.0, open the graded answer and save it again.
+- After an answer in an embedded H5P or in an activity without a protected exam, the line above the H5P showed a missing text or
+  "undefined of undefined points".
+- Typed texts such as "p<0.05" were cut off at the "<" in feedback, rubrics, descriptions of pictures and names in live rounds.
+- "Attempts left" is counted down at once after handing in.
+
 ## 1.0.0
 
 First release.

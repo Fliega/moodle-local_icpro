@@ -18,7 +18,7 @@
  * Page of a live round for phones.
  *
  * @package    local_icpro
- * @copyright  2026 Fliega {@link https://github.com/Fliega}
+ * @copyright  2026 Fliega {@link http://fliega.com}
  * @author     Fliega
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
@@ -27,6 +27,7 @@ require('../../config.php');
 
 use local_icpro\live\session_manager;
 use local_icpro\local\config;
+use local_icpro\local\text;
 
 $pin = preg_replace('/\D/', '', optional_param('pin', '', PARAM_TEXT));
 $PAGE->set_url(new moodle_url('/local/icpro/join.php', $pin === '' ? [] : ['pin' => $pin]));
@@ -54,7 +55,7 @@ if ($live) {
     [$course, $cm] = get_course_and_cm_from_cmid($live->cmid, 'h5pactivity');
     require_login($course, false, $cm);
     require_capability('local/icpro:joinlive', $cm->context);
-    $nickname = optional_param('nickname', '', PARAM_TEXT);
+    $nickname = text::plain(optional_param('nickname', '', PARAM_RAW), 100);
     if ($nickname !== '' && data_submitted()) {
         require_sesskey();
         session_manager::join($live, $USER->id, $nickname);

@@ -43,6 +43,8 @@ Feature: Settings, live rounds and grading
     Given the following "local_icpro > settings" exist:
       | activity | shield | manual |
       | essay    | 1      | 1      |
+    # Firefox does not scroll the page for a button inside of a frame.
+    And I change window size to "large"
     And I am on the "Essay: Smurf" "h5pactivity activity" page logged in as ada
     And I switch to "h5p-player" class iframe
     And I switch to "h5p-iframe" class iframe
@@ -61,7 +63,7 @@ Feature: Settings, live rounds and grading
     And I press "Save rubric"
     Then I should see "A <b>smurf</b> & a cell"
     And I click on "clear" "radio" in the "Language" "fieldset"
-    And I set the field "Feedback" to "Well done"
+    And I set the field "Feedback" to "Good, but p<0.05 is wrong"
     And the page should meet accessibility standards with "wcag21aa, wcag22aa" extra tests
     And I press "Save and show next"
     And I should see "Nothing to do here."
@@ -69,6 +71,8 @@ Feature: Settings, live rounds and grading
     And the following should exist in the "user-grades" table:
       | -1-        | -5-    |
       | Ada O'Neil | 100.00 |
+    And I am on the "BIO" "grades > User report > View" page logged in as "ada"
+    And I should see "Good, but p<0.05 is wrong" in the "Essay: Smurf" "table_row"
 
   @accessibility
   Scenario: A live round begins with a number for the phones
