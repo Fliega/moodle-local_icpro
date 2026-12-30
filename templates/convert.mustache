@@ -1,0 +1,103 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_icpro/convert
+
+    Three tools: print, make an H5P of questions, make questions of an H5P.
+
+    Example context (json):
+    {"action": "#", "courseid": 2, "sesskey": "x", "haspackages": true, "packages": [{"value": "a5", "name": "Leaves", "selected": false}],
+    "hassources": true, "sources": [{"value": 3, "name": "Biology (12)", "selected": true}], "category": 3, "hasquestions": true, "emptycategory": false,
+    "questions": [{"value": 7, "name": "Chlorophyll", "selected": false}], "hastargets": true, "targets": [{"value": 3, "name": "Biology (12)", "selected": false}], "canquiz": true}
+}}
+<div class="icpro-tools">
+    <section class="icpro-tool">
+        <h3>{{#str}}convert_print, local_icpro{{/str}}</h3>
+        <p>{{#str}}convert_print_help, local_icpro{{/str}}</p>
+        {{#haspackages}}
+        <form method="post" action="{{action}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="print">
+            <div class="mb-3">
+                <label for="icpro-print-package">{{#str}}convert_package, local_icpro{{/str}}</label>
+                <select id="icpro-print-package" name="package" class="form-select">{{#packages}}<option value="{{value}}">{{name}}</option>{{/packages}}</select>
+            </div>
+            <div class="mb-3">
+                <label for="icpro-variant">{{#str}}convert_variant, local_icpro{{/str}}</label>
+                <input type="number" id="icpro-variant" name="variant" class="form-control icpro-short" value="1" min="1" max="9999">
+            </div>
+            <button type="submit" class="btn btn-primary">{{#str}}convert_sheet, local_icpro{{/str}}</button>
+            <button type="submit" class="btn btn-secondary" name="answers" value="1">{{#str}}answerkey, local_icpro{{/str}}</button>
+        </form>
+        {{/haspackages}}
+        {{^haspackages}}<p>{{#str}}convert_nopackages, local_icpro{{/str}}</p>{{/haspackages}}
+    </section>
+    <section class="icpro-tool">
+        <h3>{{#str}}convert_toh5p, local_icpro{{/str}}</h3>
+        <p>{{#str}}convert_toh5p_help, local_icpro{{/str}}</p>
+        {{#hassources}}
+        <form method="get" action="{{action}}" class="mb-3">
+            <input type="hidden" name="courseid" value="{{courseid}}">
+            <label for="icpro-category">{{#str}}category{{/str}}</label>
+            <div class="icpro-inline">
+                <select id="icpro-category" name="category" class="form-select">{{#sources}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/sources}}</select>
+                <button type="submit" class="btn btn-secondary">{{#str}}show{{/str}}</button>
+            </div>
+        </form>
+        {{#emptycategory}}<p>{{#str}}convert_noquestions, local_icpro{{/str}}</p>{{/emptycategory}}
+        {{#hasquestions}}
+        <form method="post" action="{{action}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="package">
+            <input type="hidden" name="category" value="{{category}}">
+            <fieldset class="icpro-checks" data-region="icpro-checks">
+                <legend>{{#str}}questions, question{{/str}}</legend>
+                <label><input type="checkbox" data-action="icpro-all"> {{#str}}selectall{{/str}}</label>
+                {{#questions}}<label><input type="checkbox" name="question[]" value="{{value}}"> {{name}}</label>{{/questions}}
+            </fieldset>
+            <div class="mb-3">
+                <label for="icpro-title">{{#str}}name{{/str}}</label>
+                <input type="text" id="icpro-title" name="title" class="form-control" maxlength="200" required>
+            </div>
+            <button type="submit" class="btn btn-primary">{{#str}}convert_set, local_icpro{{/str}}</button>
+            <button type="submit" class="btn btn-secondary" name="slides" value="1">{{#str}}convert_slides, local_icpro{{/str}}</button>
+        </form>
+        {{/hasquestions}}
+        {{/hassources}}
+        {{^hassources}}<p>{{#str}}convert_nosources, local_icpro{{/str}}</p>{{/hassources}}
+    </section>
+    <section class="icpro-tool">
+        <h3>{{#str}}convert_tobank, local_icpro{{/str}}</h3>
+        <p>{{#str}}convert_tobank_help, local_icpro{{/str}}</p>
+        {{#hastargets}}
+        <form method="post" action="{{action}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <div class="mb-3">
+                <label for="icpro-bank-package">{{#str}}convert_package, local_icpro{{/str}}</label>
+                <select id="icpro-bank-package" name="package" class="form-select">{{#packages}}<option value="{{value}}">{{name}}</option>{{/packages}}</select>
+            </div>
+            <div class="mb-3">
+                <label for="icpro-target">{{#str}}category{{/str}}</label>
+                <select id="icpro-target" name="target" class="form-select">{{#targets}}<option value="{{value}}">{{name}}</option>{{/targets}}</select>
+            </div>
+            <button type="submit" class="btn btn-primary" name="action" value="bank">{{#str}}convert_import, local_icpro{{/str}}</button>
+            {{#canquiz}}<button type="submit" class="btn btn-secondary" name="action" value="quiz">{{#str}}convert_quiz, local_icpro{{/str}}</button>{{/canquiz}}
+        </form>
+        {{/hastargets}}
+        {{^hastargets}}<p>{{#str}}convert_notargets, local_icpro{{/str}}</p>{{/hastargets}}
+    </section>
+</div>

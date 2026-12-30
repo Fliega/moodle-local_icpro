@@ -1,0 +1,13 @@
+/* The browser does not know the result, so nothing may look like one. */
+
+.questionset-results,
+.h5p-question .h5p-question-scorebar,
+.h5p-question .h5p-question-feedback,
+.h5p-actions .h5p-export {
+    display: none;
+}
+
+.h5p-question-set .qs-finishbutton,
+.questionset .qs-finishbutton {
+    display: none;
+}

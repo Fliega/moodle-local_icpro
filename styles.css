@@ -1,0 +1,241 @@
+/* Interactive Content Pro. Every selector begins with a class of the plugin. */
+
+.icpro-embedded #page,
+.icpro-embedded #page-content,
+.icpro-embedded #region-main {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.icpro-player {
+    position: relative;
+    min-height: 120px;
+    font-size: 1rem;
+    color: var(--bs-body-color, #1d2125);
+    background-color: var(--bs-body-bg, #fff);
+}
+
+.icpro-player [hidden] {
+    display: none;
+}
+
+.icpro-embedded:fullscreen,
+.icpro-embedded :fullscreen {
+    overflow: auto;
+    background-color: var(--bs-body-bg, #fff);
+}
+
+.icpro-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.icpro-noselect body {
+    user-select: none;
+}
+
+.icpro-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    align-items: center;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+.icpro-status {
+    display: inline-flex;
+    gap: 0.5rem;
+    align-items: center;
+    font-size: 0.9375rem;
+}
+
+.icpro-dot {
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 50%;
+    background-color: #357a32;
+}
+
+.icpro-status[data-status="offline"] .icpro-dot,
+.icpro-status[data-status="login"] .icpro-dot {
+    background-color: #b35c00;
+}
+
+.icpro-status[data-status="failed"] .icpro-dot {
+    background-color: #ca3120;
+}
+
+.icpro-note {
+    font-size: 0.9375rem;
+    color: var(--bs-secondary-color, #495057);
+}
+
+.icpro-message {
+    margin: 0.5rem 0.75rem;
+}
+
+.icpro-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    padding: 0.75rem;
+}
+
+.icpro-step {
+    min-width: 2.5rem;
+    min-height: 2.5rem;
+    border: 1px solid var(--bs-border-color, #8f959e);
+    border-radius: 0.5rem;
+    color: inherit;
+    background-color: transparent;
+}
+
+.icpro-step.icpro-touched {
+    background-color: var(--bs-secondary-bg, #e9ecef);
+}
+
+.icpro-step.active {
+    border-color: var(--bs-primary, #0f6cbf);
+    outline: 1px solid var(--bs-primary, #0f6cbf);
+    font-weight: 700;
+}
+
+.icpro-step:focus-visible {
+    outline: 3px solid var(--bs-primary, #0f6cbf);
+    outline-offset: 2px;
+}
+
+.icpro-stage {
+    position: relative;
+}
+
+.icpro-loading {
+    display: flex;
+    justify-content: center;
+    padding: 2rem;
+}
+
+.icpro-spinner {
+    width: 2rem;
+    height: 2rem;
+    border: 3px solid var(--bs-border-color, #dee2e6);
+    border-top-color: var(--bs-primary, #0f6cbf);
+    border-radius: 50%;
+    animation: icpro-turn 0.9s linear infinite;
+}
+
+@keyframes icpro-turn {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.icpro-items {
+    position: relative;
+    overflow: hidden;
+}
+
+/* Items in the background keep their width, because H5P measures it when it starts. */
+.icpro-item.icpro-away {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+}
+
+.icpro-item iframe {
+    display: block;
+    width: 100%;
+    border: 0;
+}
+
+.icpro-controls,
+.icpro-confirm {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    align-items: center;
+    padding: 0.75rem;
+    border-top: 1px solid var(--bs-border-color, #dee2e6);
+}
+
+.icpro-submit {
+    margin-left: auto;
+}
+
+.icpro-result,
+.icpro-notice {
+    padding: 2rem 1rem;
+    text-align: center;
+}
+
+.icpro-result:focus {
+    outline: 0;
+}
+
+.icpro-ring {
+    display: grid;
+    width: 8rem;
+    height: 8rem;
+    margin: 0 auto 1rem;
+    border-radius: 50%;
+    background: conic-gradient(var(--bs-primary, #0f6cbf) calc(var(--icpro-share, 0) * 1%), var(--bs-secondary-bg, #e9ecef) 0);
+    place-items: center;
+}
+
+.icpro-ring span {
+    display: grid;
+    width: 6.5rem;
+    height: 6.5rem;
+    border-radius: 50%;
+    font-size: 1.5rem;
+    font-weight: 700;
+    background-color: var(--bs-body-bg, #fff);
+    place-items: center;
+}
+
+.icpro-overlay,
+.icpro-remedy {
+    position: absolute;
+    z-index: 20;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 100%;
+    padding: 1rem;
+    inset: 0;
+    overflow: auto;
+    background-color: var(--bs-body-bg, #fff);
+}
+
+.icpro-overlay-card,
+.icpro-remedy-card {
+    width: 100%;
+    max-width: 42rem;
+    margin: auto;
+}
+
+.icpro-remedy-card iframe {
+    width: 100%;
+    border: 0;
+}
+
+.icpro-player:has(.icpro-overlay:not([hidden])),
+.icpro-player:has(.icpro-remedy:not([hidden])) {
+    min-height: 26rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .icpro-spinner {
+        animation-duration: 6s;
+    }
+}

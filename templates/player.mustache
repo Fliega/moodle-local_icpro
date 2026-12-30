@@ -1,0 +1,122 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_icpro/player
+
+    Player for one or several H5P.
+
+    Context variables required for this template:
+    * items - List of H5P with html, title, index, number and first
+    * several - Whether there is more than one
+    * bar - Whether the bar with the state of the connection is shown
+    * single - Whether the learner hands in with a button
+    * overlay - Whether the exam mode starts with a button
+    * logged - Whether leaving the page is noted
+    * preview - Whether the person is a teacher
+    * limited, left - Limit and number of attempts
+    * remedies - Remedial material
+    * json - Settings for the script
+
+    Example context (json):
+    {
+        "title": "Midterm",
+        "items": [{"html": "<div>H5P</div>", "title": "Costs", "index": 0, "number": 1, "first": true}],
+        "several": false, "bar": true, "single": true, "overlay": false, "logged": false, "preview": false,
+        "limited": true, "left": 2, "remedies": [], "json": "{}"
+    }
+}}
+<div class="icpro-player" data-region="icpro-player">
+    <script type="application/json" data-region="icpro-config">{{{json}}}</script>
+    {{#bar}}
+    <div class="icpro-bar">
+        <span class="icpro-status" data-region="icpro-status" data-status="saved" role="status">
+            <span class="icpro-dot" aria-hidden="true"></span>
+            <span data-region="icpro-status-text">{{#str}}status_saved, local_icpro{{/str}}</span>
+        </span>
+        {{#preview}}<span class="badge bg-info text-dark">{{#str}}previewbadge, local_icpro{{/str}}</span>{{/preview}}
+        {{#logged}}<span class="icpro-note">{{#str}}loggednote, local_icpro{{/str}}</span>{{/logged}}
+        {{#limited}}<span class="icpro-note">{{#str}}attemptsleft, local_icpro, {{left}}{{/str}}</span>{{/limited}}
+    </div>
+    {{/bar}}
+    <div data-region="icpro-message" class="icpro-message" role="status" hidden></div>
+    {{#several}}
+    <nav class="icpro-steps" aria-label="{{#str}}questions, local_icpro{{/str}}">
+        {{#items}}
+        <button type="button" class="icpro-step{{#first}} active{{/first}}" data-item="{{index}}">
+            <span class="icpro-hidden">{{#str}}item, local_icpro{{/str}}</span> {{number}}
+        </button>
+        {{/items}}
+    </nav>
+    {{/several}}
+    <div class="icpro-stage">
+        <div class="icpro-loading" data-region="icpro-loading">
+            <span class="icpro-spinner" aria-hidden="true"></span>
+            <span class="icpro-hidden">{{#str}}loading, core{{/str}}</span>
+        </div>
+        <div class="icpro-items" data-region="icpro-items">
+            {{#items}}<div class="icpro-item">{{{html}}}</div>{{/items}}
+        </div>
+        <section class="icpro-result" data-region="icpro-result" tabindex="-1" aria-label="{{#str}}result, local_icpro{{/str}}" hidden>
+            <div class="icpro-ring" data-region="icpro-result-ring"><span data-region="icpro-result-percent"></span></div>
+            <h2 class="icpro-result-title">{{#str}}handedin, local_icpro{{/str}}</h2>
+            <p data-region="icpro-result-text"></p>
+            <button type="button" class="btn btn-secondary" data-action="icpro-again">{{#str}}newattempt, local_icpro{{/str}}</button>
+        </section>
+    </div>
+    {{#single}}
+    <div class="icpro-controls" data-region="icpro-controls">
+        {{#several}}
+        <button type="button" class="btn btn-secondary" data-action="icpro-previous" disabled>{{#str}}previous, core{{/str}}</button>
+        <span class="icpro-position" data-region="icpro-position" aria-live="polite"></span>
+        <button type="button" class="btn btn-secondary" data-action="icpro-next">{{#str}}next, core{{/str}}</button>
+        {{/several}}
+        <button type="button" class="btn btn-primary icpro-submit" data-action="icpro-submit">{{#str}}handin, local_icpro{{/str}}</button>
+    </div>
+    <div class="icpro-confirm" data-region="icpro-confirm" role="group" aria-label="{{#str}}handin, local_icpro{{/str}}" hidden>
+        <span data-region="icpro-confirm-text"></span>
+        <button type="button" class="btn btn-primary" data-action="icpro-confirm">{{#str}}handin_yes, local_icpro{{/str}}</button>
+        <button type="button" class="btn btn-secondary" data-action="icpro-cancel">{{#str}}handin_no, local_icpro{{/str}}</button>
+    </div>
+    {{/single}}
+    {{#remedies}}
+    <div class="icpro-remedy" data-region="icpro-remedy" data-id="{{id}}" data-subcontent="{{subcontent}}" data-minscaled="{{minscaled}}"
+            role="dialog" aria-modal="true" aria-label="{{title}}" tabindex="-1" hidden>
+        <div class="icpro-remedy-card">
+            <h2 class="icpro-remedy-title">{{title}}</h2>
+            <div class="icpro-remedy-text">{{{html}}}</div>
+            {{#player}}<template>{{{player}}}</template>{{/player}}
+            <button type="button" class="btn btn-primary" data-action="icpro-continue">
+                {{#str}}continue, core{{/str}} <span data-region="icpro-countdown"></span>
+            </button>
+        </div>
+    </div>
+    {{/remedies}}
+    {{#overlay}}
+    <div class="icpro-overlay" data-region="icpro-overlay">
+        <div class="icpro-overlay-card">
+            <h2 data-region="icpro-overlay-title">{{title}}</h2>
+            <p data-region="icpro-overlay-text">{{#str}}examstart_text, local_icpro{{/str}}</p>
+            <ul class="icpro-rules">
+                <li>{{#str}}examrule_fullscreen, local_icpro{{/str}}</li>
+                <li>{{#str}}examrule_clipboard, local_icpro{{/str}}</li>
+                <li>{{#str}}examrule_log, local_icpro{{/str}}</li>
+            </ul>
+            <button type="button" class="btn btn-primary btn-lg" data-action="icpro-start">{{#str}}examstart, local_icpro{{/str}}</button>
+        </div>
+    </div>
+    {{/overlay}}
+</div>

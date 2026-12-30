@@ -1,0 +1,57 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_icpro/live_join
+
+    Page for phones: number, name, and the buttons of a question.
+
+    Example context (json):
+    {"action": "#", "sesskey": "x", "pin": "", "askpin": true, "askname": false, "playing": false, "name": "Ada", "problem": ""}
+}}
+<div class="icpro-phone">
+    {{#problem}}<p class="alert alert-danger" role="alert">{{problem}}</p>{{/problem}}
+    {{#askpin}}
+    <form method="get" action="{{action}}" class="icpro-phone-form">
+        <h1>{{#str}}live_join, local_icpro{{/str}}</h1>
+        <label for="icpro-pin">{{#str}}live_pin, local_icpro{{/str}}</label>
+        <input id="icpro-pin" class="form-control form-control-lg icpro-pin" name="pin" inputmode="numeric" autocomplete="off" maxlength="7" required>
+        <button type="submit" class="btn btn-primary btn-lg">{{#str}}continue{{/str}}</button>
+    </form>
+    {{/askpin}}
+    {{#askname}}
+    <form method="post" action="{{action}}" class="icpro-phone-form">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="pin" value="{{pin}}">
+        <h1>{{#str}}live_yourname, local_icpro{{/str}}</h1>
+        <label for="icpro-nickname">{{#str}}live_nickname, local_icpro{{/str}}</label>
+        <input id="icpro-nickname" class="form-control form-control-lg" name="nickname" value="{{name}}" maxlength="20" autocomplete="off" required>
+        <p class="icpro-note">{{#str}}live_nickname_note, local_icpro{{/str}}</p>
+        <button type="submit" class="btn btn-primary btn-lg">{{#str}}live_enter, local_icpro{{/str}}</button>
+    </form>
+    {{/askname}}
+    {{#playing}}
+    <div class="icpro-phone-play" data-region="icpro-phone">
+        <p class="icpro-live-problem" data-region="problem" role="status" hidden>{{#str}}live_connection, local_icpro{{/str}}</p>
+        <div class="icpro-phone-message" data-region="message" role="status">{{#str}}live_wait, local_icpro{{/str}}</div>
+        <div data-region="answering" hidden>
+            <h1 class="icpro-phone-text" data-region="text"></h1>
+            <div class="icpro-phone-options" data-region="options"></div>
+            <button type="button" class="btn btn-primary btn-lg icpro-phone-send" data-action="send" hidden>{{#str}}live_send, local_icpro{{/str}}</button>
+        </div>
+    </div>
+    {{/playing}}
+</div>

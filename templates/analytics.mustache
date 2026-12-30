@@ -1,0 +1,77 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_icpro/analytics
+
+    Heatmaps of the videos and the list of attempts.
+
+    Example context (json):
+    {"active": true, "hasvideos": true, "videos": [{"name": "Photosynthesis", "viewers": 24, "length": "3:10", "middle": "1:35",
+    "bars": [{"time": "0:00-0:03", "views": 24, "again": 2, "left": 0, "share": 100}, {"time": "0:04-0:07", "views": 12, "again": 0, "left": 3, "share": 50}]}],
+    "hassessions": true, "sessions": [{"name": "Ada Example", "started": "3 March, 10:00", "time": "12 mins", "incidents": 2, "url": "#"}]}
+}}
+<div class="icpro-analytics">
+    {{^active}}<p class="alert alert-info">{{#str}}analytics_off, local_icpro{{/str}}</p>{{/active}}
+    <h3>{{#str}}heatmap, local_icpro{{/str}}</h3>
+    {{^hasvideos}}<p>{{#str}}heatmap_none, local_icpro{{/str}}</p>{{/hasvideos}}
+    {{#videos}}
+    <figure class="icpro-heatmap" data-region="icpro-heatmap">
+        <figcaption><strong>{{name}}</strong> <span class="icpro-note">{{#str}}viewers, local_icpro, {{viewers}}{{/str}}</span></figcaption>
+        <div class="icpro-bars" tabindex="0" role="group" aria-label="{{#str}}heatmap_keys, local_icpro{{/str}}">
+            {{#bars}}<span class="icpro-barslot" data-time="{{time}}" data-views="{{views}}" data-again="{{again}}" data-left="{{left}}"><span class="icpro-heat" style="height: {{share}}%"></span>{{#left}}<span class="icpro-left"></span>{{/left}}</span>{{/bars}}
+        </div>
+        <div class="icpro-axis" aria-hidden="true"><span>0:00</span><span>{{middle}}</span><span>{{length}}</span></div>
+        <p class="icpro-readout" data-region="icpro-readout" aria-live="polite">{{#str}}heatmap_help, local_icpro{{/str}}</p>
+        <details>
+            <summary>{{#str}}astable, local_icpro{{/str}}</summary>
+            <table class="table table-sm">
+                <thead><tr>
+                    <th scope="col">{{#str}}time{{/str}}</th>
+                    <th scope="col">{{#str}}views, local_icpro{{/str}}</th>
+                    <th scope="col">{{#str}}again, local_icpro{{/str}}</th>
+                    <th scope="col">{{#str}}left, local_icpro{{/str}}</th>
+                </tr></thead>
+                <tbody>{{#bars}}<tr><th scope="row">{{time}}</th><td>{{views}}</td><td>{{again}}</td><td>{{left}}</td></tr>{{/bars}}</tbody>
+            </table>
+        </details>
+    </figure>
+    {{/videos}}
+    <h3>{{#str}}attempts, local_icpro{{/str}}</h3>
+    {{^hassessions}}<p>{{#str}}attempts_none, local_icpro{{/str}}</p>{{/hassessions}}
+    {{#hassessions}}
+    <div class="table-responsive">
+        <table class="table icpro-table">
+            <thead><tr>
+                <th scope="col">{{#str}}name{{/str}}</th>
+                <th scope="col">{{#str}}started, local_icpro{{/str}}</th>
+                <th scope="col">{{#str}}duration, local_icpro{{/str}}</th>
+                <th scope="col">{{#str}}incidents, local_icpro{{/str}}</th>
+            </tr></thead>
+            <tbody>
+                {{#sessions}}
+                <tr>
+                    <th scope="row"><a href="{{url}}">{{name}}</a></th>
+                    <td>{{started}}</td>
+                    <td>{{time}}</td>
+                    <td>{{incidents}}</td>
+                </tr>
+                {{/sessions}}
+            </tbody>
+        </table>
+    </div>
+    {{/hassessions}}
+</div>

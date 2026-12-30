@@ -1,0 +1,10 @@
+/* Loaded inside of every H5P that the player shows. */
+
+.icpro-noselect body {
+    user-select: none;
+}
+
+.icpro-noselect input,
+.icpro-noselect textarea {
+    user-select: text;
+}

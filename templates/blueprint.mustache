@@ -1,0 +1,91 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_icpro/blueprint
+
+    Links between master items and activities.
+
+    Example context (json):
+    {"action": "#", "courseid": 2, "sesskey": "x", "search": "", "hasmasters": true, "masters": [{"value": 4, "name": "Fire safety"}],
+    "hasactivities": true, "activities": [{"value": 9, "name": "Course 1: Fire safety"}], "haslinks": true,
+    "links": [{"master": "Fire safety", "course": "Course 1", "activity": "Fire safety", "url": "#", "cmid": 9, "waiting": true, "synced": ""}]}
+}}
+<div class="icpro-blueprints">
+    <p>{{#str}}blueprint_intro, local_icpro{{/str}}</p>
+    {{#haslinks}}
+    <div class="table-responsive">
+        <table class="table icpro-table">
+            <thead><tr>
+                <th scope="col">{{#str}}blueprint_master, local_icpro{{/str}}</th>
+                <th scope="col">{{#str}}activity{{/str}}</th>
+                <th scope="col">{{#str}}status{{/str}}</th>
+                <th scope="col">{{#str}}actions{{/str}}</th>
+            </tr></thead>
+            <tbody>
+                {{#links}}
+                <tr>
+                    <th scope="row">{{master}}</th>
+                    <td><a href="{{url}}">{{course}}: {{activity}}</a></td>
+                    <td>{{#waiting}}{{#str}}blueprint_waiting, local_icpro{{/str}}{{/waiting}}{{^waiting}}{{synced}}{{/waiting}}</td>
+                    <td>
+                        <form method="post" action="{{action}}" class="icpro-inline">
+                            <input type="hidden" name="sesskey" value="{{sesskey}}">
+                            <input type="hidden" name="cmid" value="{{cmid}}">
+                            <button type="submit" class="btn btn-sm btn-secondary" name="action" value="sync">{{#str}}blueprint_sync, local_icpro{{/str}}</button>
+                            <button type="submit" class="btn btn-sm btn-outline-secondary" name="action" value="unlink">{{#str}}blueprint_unlink, local_icpro{{/str}}</button>
+                        </form>
+                    </td>
+                </tr>
+                {{/links}}
+            </tbody>
+        </table>
+    </div>
+    {{/haslinks}}
+    <h3>{{#str}}blueprint_new, local_icpro{{/str}}</h3>
+    {{^hasmasters}}<p>{{#str}}blueprint_nomasters, local_icpro{{/str}}</p>{{/hasmasters}}
+    {{#hasmasters}}
+    <form method="get" action="{{action}}" class="mb-3">
+        <input type="hidden" name="courseid" value="{{courseid}}">
+        <label for="icpro-search">{{#str}}blueprint_search, local_icpro{{/str}}</label>
+        <div class="icpro-inline">
+            <input type="search" id="icpro-search" name="search" class="form-control" value="{{search}}">
+            <button type="submit" class="btn btn-secondary">{{#str}}search{{/str}}</button>
+        </div>
+    </form>
+    {{^hasactivities}}<p>{{#str}}blueprint_noactivities, local_icpro{{/str}}</p>{{/hasactivities}}
+    {{#hasactivities}}
+    <form method="post" action="{{action}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="action" value="link">
+        <div class="mb-3">
+            <label for="icpro-master">{{#str}}blueprint_master, local_icpro{{/str}}</label>
+            <select id="icpro-master" name="master" class="form-select">{{#masters}}<option value="{{value}}">{{name}}</option>{{/masters}}</select>
+        </div>
+        <fieldset class="icpro-checks">
+            <legend>{{#str}}activities{{/str}}</legend>
+            {{#activities}}<label><input type="checkbox" name="activity[]" value="{{value}}"> {{name}}</label>{{/activities}}
+        </fieldset>
+        <div class="mb-3">
+            <label class="d-block"><input type="checkbox" name="autosync" value="1" checked> {{#str}}blueprint_autosync, local_icpro{{/str}}</label>
+            <label class="d-block"><input type="checkbox" name="regrade" value="1"> {{#str}}blueprint_regrade, local_icpro{{/str}}</label>
+        </div>
+        <p class="alert alert-warning">{{#str}}blueprint_warning, local_icpro{{/str}}</p>
+        <button type="submit" class="btn btn-primary">{{#str}}blueprint_link, local_icpro{{/str}}</button>
+    </form>
+    {{/hasactivities}}
+    {{/hasmasters}}
+</div>

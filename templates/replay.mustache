@@ -1,0 +1,48 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_icpro/replay
+
+    Steps of one attempt with a control to play them.
+
+    Example context (json):
+    {"name": "Ada Example", "started": "3 March, 10:00", "back": "#", "hassteps": true, "last": 1, "length": "0:42", "steps": [
+    {"index": 0, "at": 0, "clock": "0:00", "kind": "learning", "text": "Opened", "part": "", "detail": "", "score": ""},
+    {"index": 1, "at": 42, "clock": "0:42", "kind": "incident", "text": "Left the window", "part": "", "detail": "8 secs", "score": ""}]}
+}}
+<div class="icpro-replay" data-region="icpro-replay">
+    <p><a href="{{back}}">{{#str}}back_attempts, local_icpro{{/str}}</a></p>
+    <h3>{{name}}</h3>
+    <p class="icpro-note">{{started}}</p>
+    {{^hassteps}}<p>{{#str}}replay_none, local_icpro{{/str}}</p>{{/hassteps}}
+    {{#hassteps}}
+    <div class="icpro-replay-bar">
+        <button type="button" class="btn btn-primary" data-action="icpro-play" aria-pressed="false">{{#str}}replay_play, local_icpro{{/str}}</button>
+        <input type="range" class="icpro-range" min="0" max="{{last}}" value="0" data-region="icpro-range" aria-label="{{#str}}replay_position, local_icpro{{/str}}">
+        <span><span data-region="icpro-clock">0:00</span> / {{length}}</span>
+    </div>
+    <ol class="icpro-timeline" data-region="icpro-steps">
+        {{#steps}}
+        <li class="icpro-event icpro-event-{{kind}}" data-at="{{at}}" data-clock="{{clock}}">
+            <span class="icpro-event-time">{{clock}}</span>
+            <span><strong>{{text}}</strong>{{#part}} <span class="icpro-note">{{part}}</span>{{/part}}{{#detail}}<span class="icpro-event-detail">{{detail}}</span>{{/detail}}</span>
+            <span class="icpro-event-score">{{score}}</span>
+        </li>
+        {{/steps}}
+    </ol>
+    {{/hassteps}}
+</div>

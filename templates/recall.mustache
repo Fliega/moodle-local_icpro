@@ -1,0 +1,48 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_icpro/recall
+
+    Cards with missed questions.
+
+    Context variables required for this template:
+    * count - Number of cards
+    * cards - List with id, question, answer and course
+
+    Example context (json):
+    {"count": 1, "cards": [{"id": 1, "question": "Largest organ of the body?", "answer": "The skin", "course": "MED1"}]}
+}}
+<div class="icpro-deck" data-region="icpro-deck" data-count="{{count}}">
+    <p class="icpro-note"><span data-region="icpro-left">{{count}}</span> {{#str}}recallleft, local_icpro{{/str}}</p>
+    {{#cards}}
+    <div class="icpro-card" data-region="icpro-card" data-id="{{id}}" hidden>
+        <p class="icpro-note">{{course}}</p>
+        <p class="icpro-card-question" tabindex="-1">{{question}}</p>
+        <button type="button" class="btn btn-primary" data-action="icpro-turn">{{#str}}showanswer, local_icpro{{/str}}</button>
+        <div data-region="icpro-answer" tabindex="-1" hidden>
+            <p class="icpro-card-answer">{{answer}}</p>
+            <div class="icpro-ratings" role="group" aria-label="{{#str}}howwell, local_icpro{{/str}}">
+                <button type="button" class="btn btn-secondary" data-rating="again">{{#str}}rating_again, local_icpro{{/str}}</button>
+                <button type="button" class="btn btn-secondary" data-rating="hard">{{#str}}rating_hard, local_icpro{{/str}}</button>
+                <button type="button" class="btn btn-secondary" data-rating="good">{{#str}}rating_good, local_icpro{{/str}}</button>
+                <button type="button" class="btn btn-secondary" data-rating="easy">{{#str}}rating_easy, local_icpro{{/str}}</button>
+            </div>
+        </div>
+    </div>
+    {{/cards}}
+    <p class="icpro-done" data-region="icpro-done" role="status" hidden>{{#str}}recalldone, local_icpro{{/str}}</p>
+</div>
