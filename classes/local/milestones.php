@@ -72,27 +72,40 @@ class milestones {
         global $DB;
         $row = $DB->get_record(self::TABLE, ['cmid' => $cmid, 'userid' => $userid,
             'subcontent' => $subcontent === '' ? 'all' : $subcontent]);
+        return self::suffices($row ?: null, $scaled, $watched);
+    }
+
+    /**
+     * Whether stored values are good enough.
+     *
+     * @param \stdClass|null $row
+     * @param float $scaled
+     * @param float $watched
+     * @return bool
+     */
+    public static function suffices(?\stdClass $row, float $scaled, float $watched): bool {
         // The limit allows for rounding: 85 of 100 seconds is enough for 85 percent.
         return $row && (float) $row->scaled + 0.0001 >= $scaled && (float) $row->watched + 0.0001 >= $watched;
     }
 
     /**
-     * Learners who have reached a milestone.
+     * All milestones of a learner in a course.
      *
-     * @param int $cmid
-     * @param string $subcontent
-     * @param float $scaled
-     * @param float $watched
-     * @return int[]
+     * @param int $courseid
+     * @param int $userid
+     * @return \stdClass[][] Rows by activity and part; an empty part stands for the whole activity.
      */
-    public static function who_reached(int $cmid, string $subcontent, float $scaled, float $watched): array {
+    public static function of_course(int $courseid, int $userid): array {
         global $DB;
-        return array_map('intval', $DB->get_fieldset_select(
-            self::TABLE,
-            'userid',
-            'cmid = ? AND subcontent = ? AND scaled >= ? AND watched >= ?',
-            [$cmid, $subcontent === '' ? 'all' : $subcontent, $scaled - 0.0001, $watched - 0.0001]
-        ));
+        $rows = $DB->get_records_sql('SELECT p.id, p.cmid, p.subcontent, p.scaled, p.watched
+                                        FROM {' . self::TABLE . '} p
+                                        JOIN {course_modules} cm ON cm.id = p.cmid
+                                       WHERE cm.course = ? AND p.userid = ?', [$courseid, $userid]);
+        $list = [];
+        foreach ($rows as $row) {
+            $list[$row->cmid][$row->subcontent === 'all' ? '' : $row->subcontent] = $row;
+        }
+        return $list;
     }
 
     /**

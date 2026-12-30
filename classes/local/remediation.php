@@ -124,9 +124,10 @@ class remediation {
      * Parts of an activity that have an id of their own, for menus.
      *
      * @param int $cmid
+     * @param bool $types Whether the names end with the content type.
      * @return string[] Names by id; the empty id stands for the whole activity.
      */
-    public static function parts(int $cmid): array {
+    public static function parts(int $cmid, bool $types = true): array {
         $menu = ['' => get_string('wholeactivity', 'local_icpro')];
         $file = package::of_activity($cmid);
         if (!$file) {
@@ -143,7 +144,7 @@ class remediation {
             }
             $question = \local_icpro\shield\type\question::create($node->library, $node->params);
             $text = $question ? $question->prompt() : \local_icpro\shield\type\question::text($node->title);
-            $menu[$node->id] = shorten_text($text, 70) . ' (' . str_replace('H5P.', '', $node->library) . ')';
+            $menu[$node->id] = shorten_text($text, 70) . ($types ? ' (' . str_replace('H5P.', '', $node->library) . ')' : '');
         }
         return $menu;
     }

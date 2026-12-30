@@ -102,6 +102,30 @@ final class analytics_test extends \advanced_testcase {
     }
 
     /**
+     * A question counts as soon as it was answered, with the marks of the server.
+     */
+    public function test_checkpoint(): void {
+        $student = (int) $this->student->id;
+        $questions = [$this->generator->choice('q'), $this->generator->truefalse('t')];
+        $cm = $this->generator->activity($this->course, $this->generator->question_set($questions), ['formulas' => 1]);
+        $config = config::get($cm->id);
+        $session = session::open($config, $student);
+        $answer = fn(string $id, $response) => (object) ['type' => 'answered', 'subcontent' => $id, 'response' => $response,
+            'raw' => 1, 'max' => 1];
+        telemetry::record($config, $session, [$answer('t', 'false'), $answer('q', ['x']), $answer('other', '1')]);
+        $this->assertFalse(milestones::has_reached($cm->id, $student, 't', 0.5, 0));
+        telemetry::record($config, $session, [$answer('t', 'true')]);
+        $this->assertTrue(milestones::has_reached($cm->id, $student, 't', 1, 0));
+        $this->assertFalse(milestones::has_reached($cm->id, $student, 'q', 0, 0));
+
+        // In an exam, nothing counts before it was handed in.
+        $cm = $this->generator->activity($this->course, $this->generator->question_set($questions), ['shield' => 1]);
+        $config = config::get($cm->id);
+        telemetry::record($config, session::open($config, $student), [$answer('t', 'true')]);
+        $this->assertFalse(milestones::has_reached($cm->id, $student, 't', 0, 0));
+    }
+
+    /**
      * Nobody can have watched more than time allows.
      */
     public function test_watched_share_is_limited(): void {

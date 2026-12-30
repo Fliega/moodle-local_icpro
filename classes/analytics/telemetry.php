@@ -19,6 +19,7 @@ namespace local_icpro\analytics;
 use local_icpro\local\config;
 use local_icpro\local\lockdown;
 use local_icpro\local\milestones;
+use local_icpro\local\result_listener;
 
 /**
  * Stores what happens in the player.
@@ -74,6 +75,9 @@ class telemetry {
             } else if ($config->telemetry && in_array($event->type, self::VERBS, true)) {
                 $learning[] = (object) ($common + self::details($event, (bool) $config->shield));
             }
+        }
+        if (!config::single_submission($config)) {
+            result_listener::parts_answered($config, $session, array_filter($events, fn($event) => $event->type === 'answered'));
         }
         $DB->insert_records('local_icpro_telemetry', $learning);
         $DB->insert_records('local_icpro_integrity', $integrity);

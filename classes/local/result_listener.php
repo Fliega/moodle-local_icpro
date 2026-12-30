@@ -18,7 +18,9 @@ namespace local_icpro\local;
 
 use local_icpro\analytics\spaced_rep;
 use local_icpro\gradebook\rubric_grader;
+use local_icpro\shield\content_tree;
 use local_icpro\shield\json_sanitizer;
+use local_icpro\shield\type\question;
 
 /**
  * Passes a stored attempt on to the functions that work with results.
@@ -37,6 +39,45 @@ class result_listener {
      */
     public static function count_open(array $items): int {
         return count(array_filter($items, fn($item) => in_array($item->library, json_sanitizer::OPEN, true)));
+    }
+
+    /**
+     * Single questions were answered before the whole H5P is finished, for example in a video: they count for milestones at
+     * once. The server marks them, the points of the browser are not read.
+     *
+     * @param \stdClass $config
+     * @param \stdClass $session
+     * @param \stdClass[] $events With subcontent and response.
+     */
+    public static function parts_answered(\stdClass $config, \stdClass $session, array $events): void {
+        $responses = [];
+        foreach ($events as $event) {
+            if (is_string($event->subcontent ?? null) && is_scalar($event->response ?? null)) {
+                $responses[$event->subcontent][] = \core_text::substr(fix_utf8((string) $event->response), 0, 10000);
+            }
+        }
+        if (!$responses) {
+            return;
+        }
+        $changed = false;
+        foreach (array_keys($session->items) as $number) {
+            $content = session::content($config, $session, $number);
+            foreach (content_tree::nodes($content->params, $content->library) as $node) {
+                $question = $node->id !== '' && isset($responses[$node->id])
+                    ? question::create($node->library, $node->params) : null;
+                foreach ($question ? $responses[$node->id] : [] as $response) {
+                    [$raw, $max] = $question->grade($response);
+                    if ($max > 0) {
+                        milestones::reached((int) $session->cmid, (int) $session->userid, $node->id, $raw / $max);
+                        $changed = true;
+                    }
+                }
+            }
+        }
+        if ($changed) {
+            [$course] = get_course_and_cm_from_cmid($session->cmid);
+            milestones::notify(get_fast_modinfo($course)->get_cm($session->cmid), (int) $session->userid);
+        }
     }
 
     /**

@@ -107,7 +107,9 @@ export const partOf = (statement) => {
  */
 export const addStatement = (statement) => {
     const verb = ((statement.verb && statement.verb.id) || '').split('/').pop();
-    if (!settings.telemetry || !VERBS.includes(verb)) {
+    // An answered question can open another activity, so the server hears of it in any case.
+    const counts = verb === 'answered' && !settings.single;
+    if (!VERBS.includes(verb) || !(settings.telemetry || counts)) {
         return;
     }
     const result = statement.result || {};
@@ -119,6 +121,9 @@ export const addStatement = (statement) => {
         raw: result.score && result.score.raw,
         max: result.score && result.score.max,
     });
+    if (counts) {
+        flush();
+    }
 };
 
 /**
