@@ -1,4 +1,4 @@
-# Listing for the Moodle plugins directory
+# Listing for the Moodle Marketplace
 
 ## Name
 
@@ -6,70 +6,64 @@ Interactive Content Pro for H5P: exams, grades, live quizzes
 
 ## Short summary
 
-Extends the H5P in Moodle 4.5 to 5.3: protected exams with answers on the server, grades for embedded H5P, rubric grading, live quizzes on phones, video heatmaps and a question bank converter.
+More from the H5P in Moodle 4.5 to 5.3: exams with answers on the server, grades for embedded H5P, rubric grading, live quizzes on phones, video heatmaps and a question bank converter. Your H5P content stays as it is.
 
 ## Description
 
-### More from the H5P you already have
+A student who opens the developer tools of the browser during an H5P quiz can read the right answers. That is no fault of Moodle. H5P marks itself in the browser, so it has to bring the answers along. For practice this is fine. For a graded test it is not.
 
-Interactive Content Pro extends the H5P that comes with Moodle. Many teachers love H5P, but cannot use it for exams or grades the way they want. This plugin adds what is missing. You keep the normal H5P activity of Moodle. Your content stays as it is, and every new function is one switch in the settings of the activity.
+Interactive Content Pro adds what is missing to the H5P activity you already have in Moodle. It is for teachers who like H5P and would also like to use it for tests, for grades or in front of the class. There is no new activity. You find a new section in the settings of each H5P activity, and until you switch something on there, nothing changes.
 
-### H5P exams without visible answers
+**A test with ten questions**
 
-Normal H5P sends the right answers to the browser. With one switch the answers stay on the server, and the server gives the points. This works with Multiple Choice, True/False, Fill in the Blanks, Drag and Drop, Drag the Words and Mark the Words, also in a Question Set.
+Take a Question Set you have made before. Switch on "Keep answers on the server" and set the attempts to 1. Students now get the questions without the solutions and hand in once at the end. The server marks them. If the Wi-Fi fails, the answers wait in the browser and are sent later.
 
-- Other numbers for each student with simple formulas
-- Random questions from the content bank
-- Exam mode with full screen and a log, or Safe Exam Browser
-- Answers are kept when the Wi-Fi fails, and sent later
+You can also give each student other numbers. Write {{a = rand(2, 9)}} in the question and {{a * 3}} as the answer.
 
-### Grades where you need them
+**Which H5P can be protected?**
 
-- One grade for all H5P in a Page, Book, Lesson or Label
-- Grade essays, audio recordings and documentation tools with a rubric
-- Show help right after a wrong answer
-- Open the next activity after a result or after watching part of a video (with the small plugin availability_icpro)
-- Daily questions on the Dashboard: students repeat what they had wrong
+Multiple Choice, True/False, Fill in the Blanks, Drag and Drop, Drag the Words and Mark the Words, alone or in a Question Set or Column. Interactive Video and Course Presentation cannot. Moodle tells you when you save.
 
-### Live quiz for the whole room
+The server hides the answers, but it does not lock the computer. A strict exam mode asks for full screen and notes when somebody leaves the window. For a locked computer, use Safe Exam Browser. The plugin can require it, but I have not tried this with a real one yet, so test it before you count on it.
 
-Turn the questions of an H5P into a live quiz. Students join on their phone with a number or a QR code. Quick right answers give more points, and the best three stand on the podium.
+**Ten minutes left in the lesson**
 
-### See where students get stuck
+Start a live round. The question is on the big screen, and students join on their phones with a QR code. If the time is 20 seconds, a right answer at once gives 1000 points, and after five seconds 875. The gradebook stays out of it.
 
-The video heatmap shows which parts are watched again and where people leave. The replay shows an attempt step by step.
+**Other things teachers ask for**
 
-### Tools that save time
+- one grade for all H5P in a page, book, lesson or label
+- essays and recordings marked with a rubric
+- a picture of which parts of a video are watched again, and where people leave
+- questions copied from the question bank to H5P, or back
+- one master H5P for many courses
 
-- Question bank to H5P, and H5P to question bank or quiz
-- Test sheet and answer key as PDF
-- Accessibility check for pictures, contrast and captions
-- One master H5P for many courses
-- Change buttons and colours of many H5P activities at once
-- Optional and off by default: drafts from your own PDF or text with OpenAI, Gemini or your own Ollama server
+Grades for H5P inside a page come from the browser. Use them for practice only.
 
-### Quick start
+**Opening the next activity after a result**
 
-1. Install the plugin. Nothing changes until somebody switches a function on.
-2. Open the settings of an H5P activity and go to the section Interactive Content Pro.
-3. Choose what you need and save.
+This is done by a small extra plugin, availability_icpro. It adds "H5P milestone" to Restrict access, for example 80 percent in an exercise. It is optional and needs this plugin, so install local_icpro first.
 
-### Permissions
+**What has to be there already**
 
-Editing teachers set up activities, convert content and link masters. Teachers without editing rights see results, grade and start live rounds. Managers change many activities at once. With separate groups, teachers see only their own groups.
+Only the H5P activity that comes with Moodle, mod_h5pactivity, and cron. The older plugin mod_hvp is something else and is not supported. If you update later, use maintenance mode and purge the caches afterwards. In the system status report, "Protected H5P exams" must then say OK. If you switch the plugin off or remove it, protected tests open as normal H5P again, with their answers.
 
-### Privacy and GDPR
+In the Moodle app, protected activities do not open; the browser of the phone works. The makers of H5P have nothing to do with this plugin.
 
-Steps are recorded only when a teacher switches this on, and the administrator decides how long they are kept. The Moodle Privacy API is implemented with export and deletion. No data leaves your server, unless you set up a language model yourself. Then only the material that a teacher chooses is sent, never answers of students.
+**What is recorded, and who gets it**
 
-### Please know
+Single steps, such as clicks and changed answers, are recorded only if a teacher switches this on or uses an exam mode. They are deleted after 365 days unless you change that. Attempts and grades can be exported and deleted through Moodle. Teachers can have questions drafted by a language model if you set one up. It is off at first, and only their material is sent, never the answers of students.
 
-- A web page cannot lock a computer. For high security use Safe Exam Browser.
-- Interactive Video and Course Presentation cannot be protected; they work as before.
-- Results of embedded H5P and watched time come from the browser. Use them for practice, not for exams.
-- The Moodle app cannot open protected activities. The browser of the phone can.
+## Pictures
 
-This plugin is not made by the H5P team.
+The first picture is the header drawing of the README as a still PNG. The others are screenshots of a running Moodle, in this order:
+
+1. Interactive Content Pro. Your H5P stays as it is. The rest goes around it: exam with answers on the server, grades for H5P on any page, live rounds with phones, video heatmap, rubric grading.
+2. An H5P activity as an exam: a question about leaves, the note that answers are saved, and that leaving the window is recorded.
+3. A live round on the projector: the question, four coloured answers, the time that is left and the number of answers received.
+4. The same question on a learner's phone, with four large buttons to tap.
+5. Marking a written answer: the list of learners who wait, the text of one of them, and a rubric for content and language.
+6. How a film was watched: a bar for each second, with the parts that were repeated and the moment where someone left.
 
 ## Tags
 
