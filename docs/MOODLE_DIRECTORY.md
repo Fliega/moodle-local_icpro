@@ -10,7 +10,7 @@ More from the H5P in Moodle 4.5 to 5.3: exams with answers on the server, grades
 
 ## Description
 
-`Local plugin` `local/icpro`
+`Local plugin [local/icpro]`
 
 More from the H5P you already have: exams, grades, rubrics and live quizzes. Interactive Content Pro adds a section to the settings of the H5P activity that comes with Moodle (mod_h5pactivity). Your content stays as it is.
 
