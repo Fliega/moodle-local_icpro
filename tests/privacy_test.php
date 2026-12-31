@@ -96,7 +96,7 @@ final class privacy_test extends \core_privacy\tests\provider_testcase {
     public function test_metadata(): void {
         $items = provider::get_metadata(new \core_privacy\local\metadata\collection('local_icpro'))->get_collection();
         $names = array_map(fn($item) => $item->get_name(), $items);
-        foreach (local\user_data::TABLES as $table) {
+        foreach (array_merge(local\user_data::TABLES, array_keys(local\user_data::STAFF)) as $table) {
             $this->assertContains('local_icpro_' . $table, $names);
         }
         foreach ($items as $item) {
@@ -118,7 +118,9 @@ final class privacy_test extends \core_privacy\tests\provider_testcase {
         }
         $list = new userlist($cm->context, 'local_icpro');
         provider::get_users_in_context($list);
-        $this->assertEqualsCanonicalizing([$first->id, $second->id, $teacher->id], $list->get_userids());
+        // The administrator made the settings of the activity.
+        $people = [$first->id, $second->id, $teacher->id, get_admin()->id];
+        $this->assertEqualsCanonicalizing($people, $list->get_userids());
 
         provider::export_user_data(new approved_contextlist($first, 'local_icpro', [$cm->context->id]));
         $root = get_string('pluginname', 'local_icpro');
@@ -144,6 +146,37 @@ final class privacy_test extends \core_privacy\tests\provider_testcase {
         foreach ($tables as $table) {
             $this->assertSame(0, $DB->count_records('local_icpro_' . $table), $table);
         }
+    }
+
+    /**
+     * A teacher who only changed settings or linked a blueprint gets that too, and the settings stay when the name goes.
+     */
+    public function test_teacher_who_changed_settings(): void {
+        global $DB;
+        [$cm] = $this->prepare();
+        $author = $this->getDataGenerator()->create_and_enrol(get_course($cm->course), 'editingteacher');
+        $this->setUser($author);
+        config::save($cm->id, ['shield' => 1, 'maxattempts' => 3]);
+        $DB->insert_record('local_icpro_blueprint', (object) ['contentid' => 1, 'cmid' => $cm->id, 'autosync' => 1,
+            'usermodified' => $author->id, 'timecreated' => time()]);
+        $this->setAdminUser();
+
+        $this->assertEquals([$cm->context->id], provider::get_contexts_for_userid((int) $author->id)->get_contextids());
+        $list = new userlist($cm->context, 'local_icpro');
+        provider::get_users_in_context($list);
+        $this->assertContains((int) $author->id, $list->get_userids());
+
+        provider::export_user_data(new approved_contextlist($author, 'local_icpro', [$cm->context->id]));
+        $path = [get_string('pluginname', 'local_icpro'), get_string('privacy:path:changed', 'local_icpro')];
+        $data = writer::with_context($cm->context)->get_data($path);
+        $this->assertCount(1, $data->settings);
+        $this->assertCount(1, $data->blueprint);
+
+        provider::delete_data_for_user(new approved_contextlist($author, 'local_icpro', [$cm->context->id]));
+        $this->assertEquals(0, $DB->get_field('local_icpro_config', 'usermodified', ['cmid' => $cm->id]));
+        $this->assertEquals(0, $DB->get_field('local_icpro_blueprint', 'usermodified', ['cmid' => $cm->id]));
+        $this->assertSame(3, config::get($cm->id)->maxattempts);
+        $this->assertEmpty(provider::get_contexts_for_userid((int) $author->id)->get_contextids());
     }
 
     /**
@@ -229,5 +262,60 @@ final class privacy_test extends \core_privacy\tests\provider_testcase {
         foreach (['Fine', 'scaled', 'raw'] as $word) {
             $this->assertStringNotContainsString($word, $data);
         }
+    }
+
+    /**
+     * A backup from another site: numbers of the content bank there are not the numbers here.
+     */
+    public function test_restore_from_another_site(): void {
+        global $CFG, $DB;
+        require_once($CFG->dirroot . '/backup/util/includes/backup_includes.php');
+        require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
+        [$cm] = $this->prepare();
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_icpro');
+        // The content is in the category, so it is not part of the backup.
+        $bank = \context_coursecat::instance(get_course($cm->course)->category);
+        $item = $generator->bank_item($bank, $generator->question_set([$generator->choice('p')]), 'Secret exam');
+        \local_icpro\local\pool::choose($cm->id, [$item]);
+        config::save($cm->id, ['poolcontextid' => $bank->id]);
+        \local_icpro\local\remediation::save($cm, (object) ['id' => 0, 'subcontent' => '', 'title' => 'p<0.05', 'content' => 'Help',
+            'contentformat' => FORMAT_HTML, 'contentid' => $item, 'minpercent' => 50]);
+        \local_icpro\studio\blueprints::link($item, $cm->id, true, false);
+        $backup = new \backup_controller(
+            \backup::TYPE_1COURSE,
+            $cm->course,
+            \backup::FORMAT_MOODLE,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            get_admin()->id
+        );
+        $id = $backup->get_backupid();
+        $backup->execute_plan();
+        $backup->get_results()['backup_destination']->extract_to_pathname(
+            get_file_packer('application/vnd.moodle.backup'),
+            make_backup_temp_directory($id)
+        );
+        $backup->destroy();
+        $CFG->siteidentifier = 'another site';
+        $newid = \restore_dbops::create_new_course('New', 'new', get_course($cm->course)->category);
+        $restore = new \restore_controller(
+            $id,
+            $newid,
+            \backup::INTERACTIVE_NO,
+            \backup::MODE_GENERAL,
+            get_admin()->id,
+            \backup::TARGET_NEW_COURSE
+        );
+        $this->assertFalse($restore->is_samesite());
+        $restore->execute_precheck();
+        $restore->execute_plan();
+        $restore->destroy();
+        $instances = get_fast_modinfo($newid)->get_instances_of('h5pactivity');
+        $new = reset($instances);
+        $this->assertSame([1, 0], [config::get($new->id)->shield, (int) config::get($new->id)->poolcontextid]);
+        $this->assertSame([], \local_icpro\local\pool::chosen_ids($new->id));
+        $this->assertFalse($DB->record_exists('local_icpro_blueprint', ['cmid' => $new->id]));
+        $help = \local_icpro\local\remediation::all($new->id)[0];
+        $this->assertSame(['p<0.05', 0], [$help->title, (int) $help->contentid]);
     }
 }

@@ -160,4 +160,58 @@ final class converter_test extends \advanced_testcase {
         $this->assertStringNotContainsString('<img', $xml);
         $this->assertStringNotContainsString('<script', $xml);
     }
+
+    /**
+     * Matching, gaps, numbers and several right choices go to H5P and back into the question bank with the same answers.
+     */
+    public function test_there_and_back(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $course = $this->getDataGenerator()->create_course();
+        $quiz = $this->getDataGenerator()->create_module('quiz', ['course' => $course->id]);
+        $bank = $this->getDataGenerator()->get_plugin_generator('core_question');
+        $category = $bank->create_question_category(['contextid' => \context_module::instance($quiz->cmid)->id]);
+        foreach (['H5P.CoursePresentation', 'H5P.MultiChoice', 'H5P.Blanks', 'H5P.DragText'] as $name) {
+            $this->getDataGenerator()->get_plugin_generator('core_h5p')->create_library_record($name, $name, 1, 0);
+        }
+        $ids = [];
+        $types = ['multichoice' => 'two_of_four', 'numerical' => 'pi', 'ddwtos' => 'fox', 'match' => 'foursubq'];
+        foreach ($types as $type => $which) {
+            $ids[] = (int) $bank->create_question($type, $which, ['category' => $category->id, 'name' => "p<0.05 $type"])->id;
+        }
+        [$path, $left] = qbank_converter::to_h5p($ids, 'Slides', true);
+        $this->assertSame([], $left);
+        $zip = new \ZipArchive();
+        $this->assertTrue($zip->open($path));
+        $params = json_decode($zip->getFromName('content/content.json'));
+        $zip->close();
+        $parts = array_column(\local_icpro\shield\content_tree::nodes($params, 'H5P.CoursePresentation'), null, 'title');
+        $task = fn(string $type) => $parts["p<0.05 $type"]->params;
+        $right = array_filter($task('multichoice')->answers, fn($answer) => $answer->correct);
+        $this->assertSame(['One', 'Three'], array_values(array_map(fn($answer) => trim(strip_tags($answer->text)), $right)));
+        $this->assertStringContainsString('*3.14*', $task('numerical')->questions[0]);
+        $this->assertStringContainsString('The *quick* brown *fox* jumped over the *lazy* dog.', $task('ddwtos')->textField);
+        $this->assertStringContainsString('*slow*', $task('ddwtos')->distractors);
+        $this->assertStringContainsString('cat *mammal*', $task('match')->textField);
+        $this->assertStringContainsString('newt *amphibian*', $task('match')->textField);
+        $this->assertStringContainsString('*insect*', $task('match')->distractors);
+
+        $activity = $this->icpro()->activity($course, (array) $params, [], [], 'H5P.CoursePresentation');
+        $file = \local_icpro\local\package::of_activity((int) $activity->id);
+        [, $new, $left] = qbank_converter::to_quiz($file, $course, 'Back');
+        $this->assertSame([], array_values($left));
+        $answers = [];
+        foreach ($new as $id) {
+            $question = \question_bank::load_question($id);
+            $question->start_attempt(new \question_attempt_step(), 1);
+            $answers[] = array_filter($question->get_correct_response());
+            // The question bank only keeps the sign when a blank follows.
+            $this->assertStringStartsWith('p< 0.05 ', $question->name);
+        }
+        $this->assertSame([2, 1, 3, 3], array_map('count', $answers));
+        $this->assertContains('3.14', $answers[1]);
+        $multi = $DB->get_records('question_answers', ['question' => $new[0]], 'id');
+        $this->assertEqualsWithDelta(0, array_sum(array_column($multi, 'fraction')), 0.001);
+    }
 }

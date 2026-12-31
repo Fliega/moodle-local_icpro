@@ -58,7 +58,7 @@ class remediation {
             return [
                 'id' => (int) $row->id,
                 'subcontent' => (string) $row->subcontent,
-                'title' => format_string($row->title, true, ['context' => $cm->context, 'escape' => false]),
+                'title' => text::show_title((string) $row->title, $cm->context),
                 'minscaled' => (float) $row->minscaled,
                 'html' => format_text((string) $row->content, (int) $row->contentformat, ['context' => $cm->context]),
                 'player' => $file ? \core_h5p\player::display(\moodle_url::make_pluginfile_url(
@@ -94,7 +94,7 @@ class remediation {
         $row = (object) [
             'cmid' => $cm->id,
             'subcontent' => $subcontent === '' ? null : $subcontent,
-            'title' => \core_text::substr($data->title, 0, 255),
+            'title' => text::title((string) $data->title),
             'content' => $data->content,
             'contentformat' => $data->contentformat,
             'contentid' => $contentid,

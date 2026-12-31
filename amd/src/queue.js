@@ -29,6 +29,7 @@ import Pending from 'core/pending';
 const NAME = 'local_icpro';
 const TIMEOUT = 20000;
 const RETRY = [2000, 5000, 10000, 20000, 30000];
+const DAMAGED = 3;
 
 // Answers of the server after which the same request would fail again.
 const LOGIN = ['servicerequireslogin', 'requireloginerror', 'invalidsesskey', 'sitepolicynotagreed', 'guestsarenotallowed'];
@@ -221,6 +222,13 @@ const deliver = async(entry) => {
             tell('login', entry, error);
             return false;
         }
+        if (code === 'error_checksum' && (entry.damaged || 0) < DAMAGED) {
+            // Something on the way has changed the text. The copy here is complete.
+            await run('outbox', 'put', {...entry, damaged: (entry.damaged || 0) + 1});
+            failures++;
+            tell('waiting', entry, error);
+            return false;
+        }
         if (code && code !== 'error_busy' && !/^(dml|ddl)/.test(code)) {
             // The server has read the request and said no. Sending it again would not help.
             await run('outbox', 'delete', entry.id);
@@ -297,9 +305,14 @@ export const waiting = async(userid) => (await all('outbox')).filter((entry) => 
  *
  * @param {string} id
  * @param {string} state
+ * @param {string} [page] Name of the window.
  * @returns {Promise<void>}
  */
-export const keepState = async(id, state) => run('state', 'put', {id, state, time: Date.now(), checksum: await checksum(state)});
+export const keepState = async(id, state, page = '') => {
+    // The time is that of the state, not that of the end of the calculation.
+    const time = Date.now();
+    await run('state', 'put', {id, state, page, time, checksum: await checksum(state)});
+};
 
 /**
  * State of a session, if it is there and complete.

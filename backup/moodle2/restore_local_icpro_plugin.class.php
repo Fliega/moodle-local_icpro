@@ -86,7 +86,7 @@ class restore_local_icpro_plugin extends restore_local_plugin {
         $id = $DB->insert_record('local_icpro_remedy', (object) [
             'cmid' => $this->task->get_moduleid(),
             'subcontent' => $subcontent === '' ? null : core_text::substr($subcontent, 0, 64),
-            'title' => core_text::substr(clean_param((string) $data->title, PARAM_TEXT), 0, 255),
+            'title' => \local_icpro\local\text::title((string) $data->title),
             'content' => $data->content,
             'contentformat' => (int) $data->contentformat,
             'contentid' => 0,

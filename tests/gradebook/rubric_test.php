@@ -17,6 +17,7 @@
 namespace local_icpro\gradebook;
 
 use local_icpro\local\config;
+use local_icpro\local\milestones;
 use local_icpro\local\session;
 use local_icpro\local\submission_service;
 
@@ -103,7 +104,12 @@ final class rubric_test extends \advanced_testcase {
         $answer = reset($answers);
         $this->assertSame(['It is <b>green</b>', 'Describe a leaf'], [$answer->response, $answer->prompt]);
         $sink = $this->redirectEvents();
+        $essay = fn(float $share) => milestones::has_reached($cm->id, (int) $this->student->id, 'e', $share, 0);
+        $this->assertFalse($essay(0.1));
         rubric_grader::grade($cm, (int) $answer->id, [1], null, 'Good, but p<0.05 is wrong');
+        // Access that waits for the essay opens with its grade.
+        $this->assertTrue($essay(0.5));
+        $this->assertFalse($essay(0.6));
         $this->assertCount(1, array_filter($sink->get_events(), fn($event) => $event instanceof \local_icpro\event\answer_graded));
         $attempt = $DB->get_record('h5pactivity_attempts', ['userid' => $this->student->id]);
         $this->assertEquals([3, 5], [$attempt->rawscore, $attempt->maxscore]);
@@ -181,5 +187,114 @@ final class rubric_test extends \advanced_testcase {
         $DB->delete_records('local_icpro_session', ['id' => $session->id]);
         \local_icpro\local\user_data::clean_up(0);
         $this->assertFalse($DB->record_exists('local_icpro_submission', ['id' => $id]));
+    }
+
+    /**
+     * In separate groups a teacher grades the own group only, and nobody grades with values that are not in the rubric.
+     */
+    public function test_refused_grades(): void {
+        global $DB;
+        $cm = $this->generator->activity(
+            $this->course,
+            $this->generator->question_set([$this->generator->part('H5P.Essay', ['taskDescription' => 'Leaf'], 'e')]),
+            ['manual' => 1, 'rubric' => rubric::from_text('Content | thin = 0 | rich = 4')->to_json()],
+            ['groupmode' => SEPARATEGROUPS]
+        );
+        $config = config::get($cm->id);
+        $this->setUser($this->student);
+        $token = session::open($config, (int) $this->student->id)->token;
+        (new submission_service($cm, $config))->submit($token, 'a', $this->generator->statements(['e' => 'Green']), 5);
+        $id = (int) $DB->get_field('local_icpro_submission', 'id', ['cmid' => $cm->id]);
+        $refused = function (array $levels) use ($cm, $id): string {
+            try {
+                rubric_grader::grade($cm, $id, $levels, 100, 'x');
+            } catch (\moodle_exception $e) {
+                return $e->errorcode;
+            }
+            return '';
+        };
+        $teacher = $this->getDataGenerator()->create_and_enrol($this->course, 'teacher');
+        $this->setUser($teacher);
+        $this->assertSame('error_answer', $refused([1]));
+        $this->assertSame(0, rubric_grader::count_answers($cm, false));
+        $group = $this->getDataGenerator()->create_group(['courseid' => $this->course->id]);
+        foreach ([$teacher, $this->student] as $person) {
+            groups_add_member($group, $person);
+        }
+        $this->assertSame(1, rubric_grader::count_answers($cm, false));
+        foreach ([[], [2], [-1], ['x' => 'y']] as $levels) {
+            $this->assertSame('error_rubric', $refused($levels), json_encode($levels));
+        }
+        $this->assertSame(1, rubric_grader::count_answers($cm, false));
+        $this->assertSame('', $refused([1]));
+        $this->assertSame([0, 1], [rubric_grader::count_answers($cm, false), rubric_grader::count_answers($cm, true)]);
+    }
+
+    /**
+     * Uploads that are no recording of an open attempt are refused.
+     */
+    public function test_refused_uploads(): void {
+        $recorder = $this->generator->part('H5P.AudioRecorder', ['title' => 'Speak'], 'r');
+        $cm = $this->generator->activity($this->course, $this->generator->question_set([$recorder]), ['manual' => 1]);
+        $path = make_request_directory() . '/a.wav';
+        file_put_contents($path, 'RIFF0000WAVE');
+        $store = function (string $token, array $file) use ($cm): string {
+            try {
+                recordings::store($cm, $token, 0, 'r', $file);
+            } catch (\moodle_exception $e) {
+                return $e->errorcode;
+            }
+            return '';
+        };
+        $this->setUser($this->student);
+        $token = session::open(config::get($cm->id), (int) $this->student->id)->token;
+        $file = ['error' => UPLOAD_ERR_OK, 'tmp_name' => $path, 'size' => 12];
+        $this->assertSame('error_session', $store('foreign', $file));
+        $this->assertSame('error_upload', $store($token, []));
+        $this->assertSame('error_upload', $store($token, $file), 'A path of the server is no upload.');
+        (new submission_service($cm, config::get($cm->id)))->submit($token, 'a', (object) [], 5);
+        $this->assertSame('error_submitted', $store($token, $file));
+        config::save($cm->id, ['manual' => 0, 'shield' => 1]);
+        $this->assertSame('error_disabled', $store($token, $file));
+    }
+
+    /**
+     * A recording is only heard by the person who made it and by teachers of the group.
+     */
+    public function test_who_hears_a_recording(): void {
+        $data = $this->getDataGenerator();
+        $this->course->groupmode = SEPARATEGROUPS;
+        $this->course->groupmodeforce = 1;
+        update_course($this->course);
+        $recorder = $this->generator->part('H5P.AudioRecorder', ['title' => 'Speak'], 'r');
+        $cm = $this->generator->activity($this->course, $this->generator->question_set([$recorder]), ['manual' => 1]);
+        $session = session::open(config::get($cm->id), (int) $this->student->id);
+        $id = rubric_grader::row_for_recording($session, 'r');
+        get_file_storage()->create_file_from_string(['contextid' => $cm->context->id, 'component' => 'local_icpro',
+            'filearea' => 'recording', 'itemid' => $id, 'filepath' => '/', 'filename' => 'speech.webm'], 'my voice');
+        $people = [
+            'fellow' => $data->create_and_enrol($this->course, 'student'),
+            'tutor' => $data->create_and_enrol($this->course, 'teacher'),
+            'other tutor' => $data->create_and_enrol($this->course, 'teacher'),
+            'self' => $this->student,
+        ];
+        foreach (['tutor' => 'A', 'other tutor' => 'B'] as $who => $name) {
+            $group = $data->create_group(['courseid' => $this->course->id, 'name' => $name]);
+            $data->create_group_member(['groupid' => $group->id, 'userid' => $people[$who]->id]);
+            if ($name === 'A') {
+                $data->create_group_member(['groupid' => $group->id, 'userid' => $this->student->id]);
+            }
+        }
+        $heard = [];
+        foreach ($people as $who => $person) {
+            $this->setUser($person);
+            $module = get_fast_modinfo($this->course->id)->get_cm($cm->id);
+            $heard[$who] = recordings::find($module, $id, 'speech.webm')?->get_content() === 'my voice';
+        }
+        $this->assertSame(['fellow' => false, 'tutor' => true, 'other tutor' => false, 'self' => true], $heard);
+        // The number does not work with another activity, or without the name of the file.
+        $other = $this->generator->activity($this->course, $this->generator->question_set([$recorder]), ['manual' => 1]);
+        $this->assertNull(recordings::find($other, $id, 'speech.webm'));
+        $this->assertNull(recordings::find($cm, $id, '.'));
     }
 }

@@ -122,4 +122,81 @@ final class session_manager_test extends \advanced_testcase {
         $this->expectException(\required_capability_exception::class);
         \local_icpro\external\live_control::execute($live->id, 'next');
     }
+
+    /**
+     * Two teachers have rounds of their own, a new round ends the old one of the same teacher.
+     */
+    public function test_two_hosts(): void {
+        $first = $this->start();
+        [, $cm] = get_course_and_cm_from_cmid($first->cmid);
+        $this->setUser($this->getDataGenerator()->create_and_enrol($this->course, 'editingteacher'));
+        $second = session_manager::create($cm, 1);
+        $this->assertSame(5, $second->seconds, 'Nobody can read a question in one second.');
+        $this->assertNotSame($first->pin, $second->pin);
+        $this->assertSame($first->id, session_manager::by_pin($first->pin)->id);
+        foreach (['live_control' => [$first->id, 'end'], 'live_state' => [$first->id, true]] as $service => $arguments) {
+            try {
+                ('\\local_icpro\\external\\' . $service)::execute(...$arguments);
+                $this->fail("$service took somebody else for the host.");
+            } catch (\moodle_exception $e) {
+                $this->assertSame('error_livehost', $e->errorcode);
+            }
+        }
+        $third = session_manager::create($cm, 20);
+        $this->assertNull(session_manager::by_pin($second->pin));
+        $this->assertSame(session_manager::ENDED, session_manager::control(session_manager::get($second->id), 'next')->state);
+        $this->assertSame($third->id, session_manager::by_pin($third->pin)->id);
+    }
+
+    /**
+     * Answers after the end of the time, from outside, of removed people and without a known option count nothing.
+     */
+    public function test_answers_that_do_not_count(): void {
+        global $DB;
+        $live = $this->start();
+        $id = (int) $this->student->id;
+        session_manager::join($live, $id, " Ada\n Lovelace, Countess of L ");
+        session_manager::join($live, $id, 'Other name');
+        $player = $DB->get_record('local_icpro_live_player', ['liveid' => $live->id], '*', MUST_EXIST);
+        $this->assertSame('Ada Lovelace, Counte', $player->nickname);
+        $this->assertFalse(session_manager::answer($live, $id, 0, [0]), 'Nothing was asked yet.');
+        $live = session_manager::control($live, 'next');
+        $this->assertSame($live, session_manager::control($live, 'next'), 'A double click does not leave out a question.');
+        $this->assertFalse(session_manager::answer($live, $id, 0, [7]));
+        $this->assertFalse(session_manager::answer($live, 1, 0, [0]));
+        $late = clone $live;
+        $late->begun -= 22;
+        $this->assertFalse(session_manager::answer($late, $id, 0, [0]));
+        $this->assertSame(0, session_manager::public_state($late)['left']);
+        $this->assertTrue(session_manager::answer($live, $id, 0, [0, 0, 9]));
+        session_manager::remove_player($this->start(), (int) $player->id);
+        $this->assertSame(1, session_manager::host_state($live)['players'], 'Not a player of that round.');
+        session_manager::remove_player($live, (int) $player->id);
+        $this->assertSame([0, 0], [session_manager::host_state($live)['players'], session_manager::host_state($live)['answered']]);
+        $this->assertFalse(session_manager::player_state($live, $id)['joined']);
+        $this->expectExceptionMessage(get_string('error_nickname', 'local_icpro'));
+        session_manager::join($live, $id, " \n ");
+    }
+
+    /**
+     * A round that nobody ended closes after four hours, with its PIN.
+     */
+    public function test_forgotten_round(): void {
+        global $DB;
+        $live = $this->start();
+        $DB->set_field('local_icpro_live', 'timecreated', time() - 5 * HOURSECS, ['id' => $live->id]);
+        $this->assertNull(session_manager::by_pin($live->pin));
+        session_manager::end_forgotten();
+        $this->assertSame(session_manager::ENDED, session_manager::get($live->id)->state);
+    }
+
+    /**
+     * An activity without questions that fit has no round.
+     */
+    public function test_no_questions(): void {
+        $essay = $this->generator->part('H5P.Essay', ['taskDescription' => 'Leaf'], 'e');
+        $cm = $this->generator->activity($this->course, $this->generator->question_set([$essay]));
+        $this->expectExceptionMessage(get_string('error_livequestions', 'local_icpro'));
+        session_manager::create($cm, 20);
+    }
 }

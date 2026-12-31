@@ -17,6 +17,7 @@
 namespace local_icpro\gradebook;
 
 use local_icpro\local\config;
+use local_icpro\local\groups;
 use local_icpro\local\lockdown;
 use local_icpro\local\session;
 use local_icpro\local\submission_service;
@@ -33,6 +34,27 @@ use local_icpro\shield\content_tree;
 class recordings {
     /** @var int Largest recording, in bytes: about five minutes. */
     private const MAXBYTES = 31457280;
+
+    /**
+     * A recording, for the person who made it and for those who may grade it.
+     *
+     * @param \cm_info $cm
+     * @param int $id Id of the answer.
+     * @param string $name Name of the file.
+     * @return \stored_file|null Null if it does not exist or belongs to somebody else.
+     */
+    public static function find(\cm_info $cm, int $id, string $name): ?\stored_file {
+        global $DB, $USER;
+        $userid = (int) $DB->get_field('local_icpro_submission', 'userid', ['id' => $id, 'cmid' => $cm->id]);
+        if (
+            !$userid || ($userid !== (int) $USER->id
+                && !(has_capability('local/icpro:grade', $cm->context) && groups::may_see($cm, $userid)))
+        ) {
+            return null;
+        }
+        $file = get_file_storage()->get_file($cm->context->id, 'local_icpro', rubric_grader::FILEAREA, $id, '/', $name);
+        return $file && !$file->is_directory() ? $file : null;
+    }
 
     /**
      * Store an uploaded recording. A new one takes the place of the last one.

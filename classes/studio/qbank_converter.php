@@ -315,7 +315,8 @@ class qbank_converter {
      * @return string
      */
     private static function xml(string $type, string $name, string $html, string $rest): string {
-        $name = \core_text::substr(question::text($name), 0, 250);
+        // The question bank cuts a name at "<", unless a blank follows.
+        $name = \core_text::substr(preg_replace('/<(?=\S)/', '< ', question::text($name)), 0, 250);
         return "<question type=\"$type\"><name><text>" . self::cdata($name) . '</text></name><questiontext format="html"><text>'
             . self::cdata(self::safe($html)) . '</text></questiontext>' . $rest . '</question>';
     }

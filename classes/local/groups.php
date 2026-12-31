@@ -28,7 +28,8 @@ class groups {
     /**
      * Condition for a column with user ids.
      *
-     * Follows the group mode and the menu on the page. In separate groups, a teacher without a group sees nobody.
+     * Follows the group mode and the menu on the page. In separate groups, a teacher without a group sees nobody, and
+     * groups that are not made for activities count for nothing.
      *
      * @param \cm_info $cm
      * @param string $column
@@ -40,7 +41,7 @@ class groups {
         $separate = (int) groups_get_activity_groupmode($cm) === SEPARATEGROUPS && !$all;
         $group = (int) groups_get_activity_group($cm, true);
         if ($separate) {
-            $own = array_keys(groups_get_all_groups($cm->course, $USER->id, $cm->groupingid));
+            $own = self::ids($cm, (int) $USER->id);
             $ids = $group ? array_intersect($own, [$group]) : $own;
             if (!$ids) {
                 return ['1 = 0', []];
@@ -69,8 +70,19 @@ class groups {
         ) {
             return true;
         }
-        $own = array_keys(groups_get_all_groups($cm->course, $USER->id, $cm->groupingid));
-        $theirs = array_keys(groups_get_all_groups($cm->course, $userid, $cm->groupingid));
+        $own = self::ids($cm, (int) $USER->id);
+        $theirs = self::ids($cm, $userid);
         return (bool) array_intersect($own, $theirs);
+    }
+
+    /**
+     * Groups of somebody that separate the people of an activity.
+     *
+     * @param \cm_info $cm
+     * @param int $userid
+     * @return int[]
+     */
+    private static function ids(\cm_info $cm, int $userid): array {
+        return array_keys(groups_get_all_groups($cm->course, $userid, $cm->groupingid, 'g.id', false, true));
     }
 }

@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.0.2
+
+- In separate groups, groups that are not made for activities ("Enable participation" switched off) no longer open the answers
+  of their members to a teacher of the same group.
+- Moodle 4.5: managers saw a message "parent does not exist" in the site administration, and the page for many activities was
+  missing in their menu.
+- Data requests now also find teachers who changed the settings of an activity or linked it to a blueprint.
+- Changing the device during an exam: answers left on the first device could replace newer ones from the second.
+- Handing in very early, before all questions had started, could leave questions without an answer. A second click on the
+  button sent the attempt twice.
+- A recording was lost when the connection or the login failed during its upload, and the learner read a technical message. It is
+  now kept while the page is open and sent again, and the page says what to do.
+- Answers that arrived damaged at the server were not sent again.
+- Live rounds: on the phone a second tap looked as if the answer had changed, and the screen of the room stopped with a message
+  when the connection failed at the end of the time.
+- A restriction on the result of an essay or a recording never opened, whatever the grade was.
+- The title of a help text and the search fields were cut at the "<" of texts such as "p<0.05".
+- Daily questions stayed away when more than 120 old ones of finished courses were waiting.
+- Blueprints: on a large site the search showed no activities although there were some that you may change.
+- Converting slides or a video into questions listed the slides themselves as "Left out", and the name of a question with
+  "p<0.05" was cut after "p".
+- The help text of the setting "Active" was wrong.
+
 ## 1.0.1
 
 - Pages that replace the H5P, such as "No attempts left" or "Safe Exam Browser needed", and error messages of the player could not

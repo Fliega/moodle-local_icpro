@@ -99,6 +99,20 @@ final class analytics_test extends \advanced_testcase {
         [$rows, $total] = replay::sessions($cm, 0);
         $this->assertSame(1, $total);
         $this->assertEquals(1, reset($rows)->incidents);
+
+        // A teacher of another group sees neither the list nor the steps, also with the number of the attempt.
+        $data = $this->getDataGenerator();
+        $this->course->groupmode = SEPARATEGROUPS;
+        $this->course->groupmodeforce = 1;
+        update_course($this->course);
+        $tutor = $data->create_and_enrol($this->course, 'teacher');
+        $group = $data->create_group(['courseid' => $this->course->id]);
+        $data->create_group_member(['groupid' => $group->id, 'userid' => $tutor->id]);
+        $this->setUser($tutor);
+        $cm = get_fast_modinfo($this->course->id, $tutor->id)->get_cm($cm->id);
+        $this->assertSame([[], 0], replay::sessions($cm, 0));
+        $this->expectExceptionMessage(get_string('error_answer', 'local_icpro'));
+        replay::steps($cm, $session->id);
     }
 
     /**

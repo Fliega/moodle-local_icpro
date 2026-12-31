@@ -37,7 +37,7 @@ class remedy extends \moodleform {
         $mform->addElement('hidden', 'entry');
         $mform->setType('entry', PARAM_INT);
         $mform->addElement('text', 'title', get_string('remedy_title', 'local_icpro'), ['maxlength' => 255, 'size' => 50]);
-        $mform->setType('title', PARAM_TEXT);
+        $mform->setType('title', PARAM_RAW_TRIMMED);
         $mform->addRule('title', null, 'required', null, 'client');
         // A menu prints its texts as they are.
         $parts = array_map('s', $this->_customdata['parts']);
@@ -60,6 +60,9 @@ class remedy extends \moodleform {
     #[\Override]
     public function validation($data, $files) {
         $errors = parent::validation($data, $files);
+        if (\local_icpro\local\text::title($data['title']) === '') {
+            $errors['title'] = get_string('required');
+        }
         if (!$data['contentid'] && trim(strip_tags($data['content']['text'], '<img><video><audio><iframe>')) === '') {
             $errors['content'] = get_string('remedy_empty', 'local_icpro');
         }
