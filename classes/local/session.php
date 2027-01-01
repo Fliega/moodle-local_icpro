@@ -60,6 +60,8 @@ class session {
                     $current = $row;
                     continue;
                 }
+                // Where people can hand in again, a session stays open after it was handed in. It ends here, when the page is
+                // opened the next time.
                 $state = $row->timesubmitted ? self::DONE : self::REPLACED;
                 $DB->update_record(self::TABLE, (object) ['id' => $row->id, 'state' => $state, 'clientstate' => null]);
             }

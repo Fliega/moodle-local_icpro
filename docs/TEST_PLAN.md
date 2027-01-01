@@ -49,7 +49,7 @@ From the folder of Moodle:
 | What | Command | Passed when |
 |---|---|---|
 | Unit tests | `vendor/bin/phpunit --testsuite local_icpro_testsuite` | OK, no failures |
-| One unit test | `vendor/bin/phpunit --filter formula local/icpro/tests/shield/formula_engine_test.php` | OK |
+| One unit test | `vendor/bin/phpunit --filter formula local/icpro/tests/shield/formula_test.php` | OK |
 | Browser | `php admin/tool/behat/cli/run.php --tags=@local_icpro` | all scenarios passed |
 | One scenario | add `--name="An essay is graded with a rubric"` | 1 scenario passed |
 | JavaScript | `node --test 'tests/js/*.test.mjs'` in the folder of the plugin, Node 22.15 or newer | all tests passed |
@@ -205,6 +205,9 @@ About 15 minutes.
 - [ ] TP-93 With a server that does not answer, or answers with error 503, nothing is lost and nothing is stored twice.
 - [ ] TP-94 Switch the language model to an address that does not exist. The teacher gets a clear message, and no draft.
 
+- [ ] TP-96 Give the address of a language model with a certificate that the server does not trust. "Create with AI" ends with "SSL
+  certificate problem", and the log of the model has no request. A web page with such a certificate as material is refused too, and the
+  message says to save the page as a file. Make the certificate known with `curl.cainfo`: both work. (Unit test)
 - [ ] TP-95 Open *Site administration > Reports > System status*. "Protected H5P exams" says OK. (Unit test)
 
 ## Backup, reset and privacy
@@ -267,6 +270,8 @@ Common causes:
   *Site administration > Reports > System status* too: "Protected H5P exams" must say OK. If not, purge all caches.
 - *Styles or scripts look old after an update.* Purge the caches.
 - *The language model cannot be reached.* Look at the blocked addresses and allowed ports under *HTTP security*.
+- *"SSL certificate problem" from the language model.* The server does not trust the certificate. Add the certificate authority to the
+  file that `curl.cainfo` names in `php.ini`, for the web server and for cron.
 - *Blueprints do not change anything.* Cron does not run.
 
 A good bug report has the versions of plugin, Moodle, PHP and database, the content types in the H5P, the steps, and the message from

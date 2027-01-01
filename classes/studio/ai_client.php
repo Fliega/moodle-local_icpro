@@ -157,8 +157,14 @@ class ai_client {
         $curl->setHeader($headers);
         $url = rtrim((string) get_config('local_icpro', 'aiurl'), '/') . $path;
         // No redirects: they could take the key to another computer.
-        $answer = $curl->post($url, $body, ['CURLOPT_TIMEOUT' => self::TIMEOUT, 'CURLOPT_CONNECTTIMEOUT' => 15,
-            'CURLOPT_FOLLOWLOCATION' => 0]);
+        $answer = $curl->post($url, $body, [
+            'CURLOPT_TIMEOUT' => self::TIMEOUT,
+            'CURLOPT_CONNECTTIMEOUT' => 15,
+            'CURLOPT_FOLLOWLOCATION' => 0,
+            // Moodle does not check certificates by itself, and this request carries the key.
+            'CURLOPT_SSL_VERIFYPEER' => 1,
+            'CURLOPT_SSL_VERIFYHOST' => 2,
+        ]);
         $code = (int) ($curl->get_info()['http_code'] ?? 0);
         if ($curl->get_errno() || $code !== 200) {
             // The answer may repeat the key, so only the number goes on.

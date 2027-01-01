@@ -121,6 +121,8 @@ class heatmap_engine {
             if ($event->verb === 'played') {
                 $from ??= $time;
             } else if ($from !== null) {
+                // A jump reports two places: response is where the person left, mediatime where they arrived. The first ends this
+                // stretch, the second starts the next one.
                 $end = $event->verb === 'seeked' ? min($length, (int) $event->response) : $time;
                 if ($end >= $from) {
                     $list[] = [$from, $end];

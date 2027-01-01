@@ -240,6 +240,8 @@ class rubric_grader {
         $config = config::get($cm->id);
         $marks = self::marks((int) $answer->sessionid, (int) $answer->attemptid);
         $items = self::with_grades($config, (int) $answer->attemptid, $marks);
+        // Points reached and possible for each H5P of the session. From a pool, each of them counts the same, whatever number
+        // of points it has, as in submission_service.
         $groups = [];
         foreach ($items as $item) {
             $groups[$item->number][0] = ($groups[$item->number][0] ?? 0) + $item->raw;

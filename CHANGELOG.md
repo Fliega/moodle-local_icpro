@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.3
+
+- The certificate of the language model and of web pages for "Create with AI" was not checked, so somebody between the servers could have
+  read the key or changed the answers. A certificate that the server does not trust is refused now. Sites with a certificate authority
+  of their own have to make it known to PHP with `curl.cainfo`.
+
 ## 1.0.2
 
 - In separate groups, groups that are not made for activities ("Enable participation" switched off) no longer open the answers

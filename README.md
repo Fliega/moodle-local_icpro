@@ -52,13 +52,13 @@ administration > Plugins > Install plugins*. Updating or removing it while exams
 ## Quality
 
 <details>
-<summary>164 unit tests, and 285 exams of 40 questions handed in, 127 ms at most. Not tried with a real Safe Exam Browser or Safari.</summary>
+<summary>166 unit tests, and 285 exams of 40 questions handed in, 127 ms at most. Not tried with a real Safe Exam Browser or Safari.</summary>
 
 <br>
 
-| What | How much (version 1.0.2; the rows marked * were measured with 1.0.0 or 1.0.1) |
+| What | How much (version 1.0.3; the rows marked * were measured with 1.0.0 or 1.0.1) |
 |---|---|
-| Unit tests | 164 tests with 864 checks, on Moodle 4.5 and 5.3, each with PostgreSQL and MariaDB |
+| Unit tests | 166 tests with 869 checks, on Moodle 4.5 and 5.3, each with PostgreSQL and MariaDB |
 | Browser tests | 12 scenarios with 260 steps in Chrome, on Moodle 4.5 and 5.3, with accessibility checks (WCAG 2.2 AA) |
 | JavaScript tests | 64 tests: exam, live round and recordings, also with a server that refuses, hangs or has ended the login |
 | Full course * | 300 learners. 285 exams of 40 questions handed in, 80 ms on average, 127 ms at most |

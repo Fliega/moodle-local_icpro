@@ -177,6 +177,7 @@ class formula_engine {
      * @return float
      */
     private function calculate(string $expression, int $index, string $purpose): float {
+        // This text decides which numbers people get. If it changes, open attempts show other numbers than before.
         $random = new random($this->seed, 'formula/' . ($this->nodes[$index]->id ?: $index) . '/' . $purpose);
         return (new formula_parser(fn(string $name): float => $this->value($name, $index), $random))->calculate($expression);
     }
