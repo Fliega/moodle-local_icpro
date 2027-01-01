@@ -118,8 +118,18 @@ class material {
         }
         // The class of Moodle refuses addresses inside of the own network, also after a redirect.
         $curl = new \curl();
-        $page = $curl->get($url, [], ['CURLOPT_TIMEOUT' => 30, 'CURLOPT_CONNECTTIMEOUT' => 10, 'CURLOPT_MAXREDIRS' => 3,
-            'CURLOPT_MAXFILESIZE' => self::MAXPAGE]);
+        $page = $curl->get($url, [], [
+            'CURLOPT_TIMEOUT' => 30,
+            'CURLOPT_CONNECTTIMEOUT' => 10,
+            'CURLOPT_MAXREDIRS' => 3,
+            'CURLOPT_MAXFILESIZE' => self::MAXPAGE,
+            // Moodle does not check certificates by itself. Somebody in between could put other text into the questions.
+            'CURLOPT_SSL_VERIFYPEER' => 1,
+            'CURLOPT_SSL_VERIFYHOST' => 2,
+        ]);
+        if ($curl->get_errno() === CURLE_SSL_CACERT) {
+            throw new \moodle_exception('error_urlcertificate', 'local_icpro');
+        }
         $info = $curl->get_info();
         if (
             $curl->get_errno() || (int) ($info['http_code'] ?? 0) !== 200 || strlen($page) > self::MAXPAGE

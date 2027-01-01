@@ -148,6 +148,7 @@ $string['error_submitted'] = 'This attempt has been handed in already.';
 $string['error_toolarge'] = 'This is too large.';
 $string['error_upload'] = 'The file could not be uploaded.';
 $string['error_url'] = 'The web page could not be read.';
+$string['error_urlcertificate'] = 'The web page was not read, because this site cannot confirm that it is genuine (its certificate is not trusted). Save the page as an HTML file in your browser and choose the file instead.';
 $string['event_answergraded'] = 'Open answer graded';
 $string['event_blur'] = 'Left the window';
 $string['event_contextmenu'] = 'Context menu opened';

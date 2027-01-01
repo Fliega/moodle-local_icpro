@@ -88,6 +88,8 @@ class dragquestion extends question {
                 continue;
             }
             [, $zone, $element] = array_map('intval', $matches);
+            // An element that exists once counts only in the first zone named for it. Otherwise a made-up response could put it
+            // into all zones and collect every point.
             if (!isset($elements[$element]) || (empty($elements[$element]->multiple) && isset($seen['e' . $element]))) {
                 continue;
             }

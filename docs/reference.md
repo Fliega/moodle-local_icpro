@@ -9,7 +9,7 @@
 | Moodle | 4.5 LTS to 5.3 LTS |
 | PHP | 8.1 or later, as your Moodle version needs it |
 | Databases | PostgreSQL, MariaDB and MySQL (tested) |
-| Release | 1.0.0 |
+| Release | See the [changelog](../CHANGELOG.md) |
 | Needs | The H5P activity that comes with Moodle |
 | Optional | [`availability_icpro`](https://github.com/Fliega/moodle-availability_icpro) for Restrict access |
 
@@ -66,6 +66,10 @@ Under *Site administration > Plugins > Local plugins > Interactive Content Pro*:
 
 If your language model runs on your own server or network, Moodle blocks it at first. Allow its address and port under
 *Site administration > General > Security > HTTP security*.
+
+With an address that begins with `https://`, the server has to trust the certificate of the language model. Otherwise nothing is sent, and
+the teacher reads "SSL certificate problem". If your institution has a certificate authority of its own, set `curl.cainfo` in the
+`php.ini` of the web server and of the command line to a file that holds the usual authorities and your own.
 
 ## Permissions
 
