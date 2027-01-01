@@ -28,6 +28,10 @@ class user_data {
     /** @var string[] Tables with cmid and userid. */
     public const TABLES = ['session', 'telemetry', 'integrity', 'embedded', 'progress', 'submission', 'recall'];
 
+    /** @var string[] Tables with cmid, and the field that names a teacher. */
+    public const STAFF = ['live' => 'hostid', 'submission' => 'graderid', 'config' => 'usermodified',
+        'blueprint' => 'usermodified'];
+
     /**
      * Delete the data of one activity.
      *
@@ -64,8 +68,8 @@ class user_data {
             }
             return;
         }
-        // A round belongs to everybody who took part, and a grade to the learner: only the names of the teachers go.
-        foreach (['live' => 'hostid', 'submission' => 'graderid'] as $table => $field) {
+        // A round belongs to everybody who took part, a grade to the learner, and settings to the activity: only the names go.
+        foreach (self::STAFF as $table => $field) {
             [$insql, $values] = $DB->get_in_or_equal($userids);
             $DB->set_field_select('local_icpro_' . $table, $field, 0, "cmid = ? AND $field $insql", array_merge([$cmid], $values));
         }

@@ -27,11 +27,12 @@ require('../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 
 use local_icpro\local\config;
+use local_icpro\local\text;
 use local_icpro\studio\activity_search;
 
 admin_externalpage_setup('local_icpro_bulk');
 require_capability('local/icpro:bulkmanage', context_system::instance());
-$search = trim(optional_param('search', '', PARAM_TEXT));
+$search = text::plain(optional_param('search', '', PARAM_RAW), 255);
 $categoryid = optional_param('category', 0, PARAM_INT);
 $url = new moodle_url('/local/icpro/bulk.php', ['search' => $search, 'category' => $categoryid]);
 

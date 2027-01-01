@@ -28,6 +28,9 @@ class activity_search {
     /** @var int Most results. */
     public const LIMIT = 200;
 
+    /** @var int Most steps of a search in which a teacher may change few of the results. */
+    private const STEPS = 25;
+
     /**
      * Activities the current person may link to a master.
      *
@@ -36,8 +39,16 @@ class activity_search {
      * @return array[] With value and name.
      */
     public static function for_blueprints(\stdClass $course, string $search): array {
-        $rows = self::find($search, 0, $search === '' ? (int) $course->id : 0);
-        $rows = array_filter($rows, fn($row) => blueprints::may_change((int) $row->cmid));
+        $rows = [];
+        // The first results of a large site can all belong to others, so the search goes on until the list is full.
+        for ($step = 0; $step < self::STEPS && count($rows) < self::LIMIT; $step++) {
+            $found = self::find($search, 0, $search === '' ? (int) $course->id : 0, $step * self::LIMIT);
+            $rows += array_filter($found, fn($row) => blueprints::may_change((int) $row->cmid));
+            if (count($found) < self::LIMIT) {
+                break;
+            }
+        }
+        $rows = array_slice($rows, 0, self::LIMIT);
         return array_values(array_map(fn($row) => ['value' => $row->cmid, 'name' => self::name($row)], $rows));
     }
 
@@ -58,9 +69,10 @@ class activity_search {
      * @param string $search
      * @param int $categoryid Category with everything below it, or 0.
      * @param int $courseid Course, or 0.
+     * @param int $from Number of results to leave out.
      * @return \stdClass[] With cmid, coursename and activityname.
      */
-    public static function find(string $search, int $categoryid, int $courseid = 0): array {
+    public static function find(string $search, int $categoryid, int $courseid = 0, int $from = 0): array {
         global $DB;
         $where = ['cm.deletioninprogress = 0'];
         $params = [];
@@ -84,6 +96,6 @@ class activity_search {
               JOIN {h5pactivity} a ON a.id = cm.instance
               JOIN {course} c ON c.id = cm.course
               JOIN {course_categories} cc ON cc.id = c.category
-             WHERE ' . implode(' AND ', $where) . ' ORDER BY c.fullname, a.name, cm.id', $params, 0, self::LIMIT);
+             WHERE ' . implode(' AND ', $where) . ' ORDER BY c.fullname, a.name, cm.id', $params, $from, self::LIMIT);
     }
 }

@@ -25,6 +25,9 @@ namespace local_icpro\local;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 final class text {
+    /** @var string Marks of a text in several languages, which the filter of Moodle needs. */
+    private const MULTILANG = '~<(span|lang)\s[^>]*lang=~i';
+
     /**
      * Plain text of limited length. Removes tags but keeps signs such as "p<0.05", which PARAM_TEXT cuts off.
      *
@@ -39,5 +42,33 @@ final class text {
             $value = preg_replace('~<(?=[a-z/!?])[^<>]*>~i', '', $value) ?? '';
         } while ($value !== $before);
         return \core_text::substr(trim($value), 0, $length);
+    }
+
+    /**
+     * Name of something that a teacher has typed. As plain(), but names in several languages keep their marks.
+     *
+     * @param string $value
+     * @param int $length Longest length in characters.
+     * @return string
+     */
+    public static function title(string $value, int $length = 255): string {
+        if (preg_match(self::MULTILANG, $value)) {
+            return \core_text::substr(trim(clean_param($value, PARAM_TEXT)), 0, $length);
+        }
+        return self::plain($value, $length);
+    }
+
+    /**
+     * Such a name for the page, as plain text. format_string() alone cuts "p<0.05" off, because it takes the sign for a tag.
+     *
+     * @param string $title
+     * @param \context $context
+     * @return string
+     */
+    public static function show_title(string $title, \context $context): string {
+        if (preg_match(self::MULTILANG, $title)) {
+            return format_string($title, true, ['context' => $context, 'escape' => false]);
+        }
+        return html_entity_decode(format_string(s($title), true, ['context' => $context]), ENT_QUOTES | ENT_HTML5, 'UTF-8');
     }
 }

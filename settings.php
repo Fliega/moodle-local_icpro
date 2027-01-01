@@ -25,6 +25,10 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+// In Moodle 4.5, this category exists for administrators only, but managers need the page below.
+if (!$ADMIN->locate('localplugins')) {
+    $ADMIN->add('modules', new admin_category('localplugins', new lang_string('localplugins')));
+}
 $ADMIN->add('localplugins', new admin_category('local_icpro_category', new lang_string('pluginname', 'local_icpro')));
 $ADMIN->add('local_icpro_category', new admin_externalpage(
     'local_icpro_bulk',

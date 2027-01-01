@@ -53,11 +53,13 @@ class provider implements
     public static function get_metadata(collection $collection): collection {
         $tables = self::FIELDS + [
             'live' => ['hostid', 'timecreated'],
+            'config' => ['usermodified', 'timemodified'],
+            'blueprint' => ['usermodified', 'timecreated'],
             'live_player' => ['nickname', 'score', 'timecreated'],
             'live_answer' => ['response', 'correct', 'points', 'elapsed', 'timecreated'],
         ];
         foreach ($tables as $table => $fields) {
-            $fields = in_array($table, ['live'], true) ? $fields : array_merge(['userid'], $fields);
+            $fields = in_array($table, ['live', 'config', 'blueprint'], true) ? $fields : array_merge(['userid'], $fields);
             $collection->add_database_table(
                 'local_icpro_' . $table,
                 array_combine($fields, array_map(fn($field) => 'privacy:field:' . $field, $fields)),
@@ -91,11 +93,13 @@ class provider implements
             $list->add_from_sql($join . "{local_icpro_$table} t ON t.cmid = ctx.instanceid AND ctx.contextlevel = :level
                 WHERE t.userid = :userid", ['level' => CONTEXT_MODULE, 'userid' => $userid]);
         }
-        $list->add_from_sql($join . '{local_icpro_submission} t ON t.cmid = ctx.instanceid AND ctx.contextlevel = :level
-            WHERE t.graderid = :userid', ['level' => CONTEXT_MODULE, 'userid' => $userid]);
+        foreach (user_data::STAFF as $table => $field) {
+            $list->add_from_sql($join . "{local_icpro_$table} t ON t.cmid = ctx.instanceid AND ctx.contextlevel = :level
+                WHERE t.$field = :userid", ['level' => CONTEXT_MODULE, 'userid' => $userid]);
+        }
         $list->add_from_sql($join . '{local_icpro_live} l ON l.cmid = ctx.instanceid AND ctx.contextlevel = :level
-            LEFT JOIN {local_icpro_live_player} p ON p.liveid = l.id AND p.userid = :player
-            WHERE l.hostid = :host OR p.id IS NOT NULL', ['level' => CONTEXT_MODULE, 'player' => $userid, 'host' => $userid]);
+            JOIN {local_icpro_live_player} p ON p.liveid = l.id
+            WHERE p.userid = :userid', ['level' => CONTEXT_MODULE, 'userid' => $userid]);
         return $list;
     }
 
@@ -109,12 +113,9 @@ class provider implements
         foreach (array_keys(self::FIELDS) as $table) {
             $userlist->add_from_sql('userid', "SELECT userid FROM {local_icpro_$table} WHERE cmid = :cmid", $params);
         }
-        $userlist->add_from_sql(
-            'graderid',
-            'SELECT graderid FROM {local_icpro_submission} WHERE cmid = :cmid AND graderid > 0',
-            $params
-        );
-        $userlist->add_from_sql('hostid', 'SELECT hostid FROM {local_icpro_live} WHERE cmid = :cmid', $params);
+        foreach (user_data::STAFF as $table => $field) {
+            $userlist->add_from_sql($field, "SELECT $field FROM {local_icpro_$table} WHERE cmid = :cmid AND $field > 0", $params);
+        }
         $userlist->add_from_sql('userid', 'SELECT p.userid FROM {local_icpro_live_player} p
             JOIN {local_icpro_live} l ON l.id = p.liveid WHERE l.cmid = :cmid', $params);
     }
@@ -162,6 +163,26 @@ class provider implements
                 $writer->export_data(
                     [$root, get_string('privacy:path:graded', 'local_icpro')],
                     (object) ['rows' => array_values(array_map([self::class, 'readable'], $graded))]
+                );
+            }
+            $changed = array_filter([
+                'settings' => $DB->get_records(
+                    'local_icpro_config',
+                    ['cmid' => $context->instanceid, 'usermodified' => $userid],
+                    'id',
+                    'id, timemodified'
+                ),
+                'blueprint' => $DB->get_records(
+                    'local_icpro_blueprint',
+                    ['cmid' => $context->instanceid, 'usermodified' => $userid],
+                    'id',
+                    'id, timecreated'
+                ),
+            ]);
+            if ($changed) {
+                $writer->export_data(
+                    [$root, get_string('privacy:path:changed', 'local_icpro')],
+                    (object) array_map(fn($rows) => array_values(array_map([self::class, 'readable'], $rows)), $changed)
                 );
             }
             self::export_live($writer, $root, (int) $context->instanceid, $userid);

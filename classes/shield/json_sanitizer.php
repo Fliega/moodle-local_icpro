@@ -36,6 +36,10 @@ class json_sanitizer {
     private const PASSIVE = ['H5P.AdvancedText', 'H5P.Text', 'H5P.Image', 'H5P.Video', 'H5P.Audio', 'H5P.Link', 'H5P.Table',
         'H5P.Accordion'];
 
+    /** @var string[] Types without answers of their own that cannot be protected, but whose questions can be converted. */
+    private const FRAMES = ['H5P.CoursePresentation', 'H5P.InteractiveVideo', 'H5P.InteractiveBook', 'H5P.BranchingScenario',
+        'H5P.Shape', 'H5P.Nil'];
+
     /** @var string[] Types a person has to grade. */
     public const OPEN = ['H5P.Essay', 'H5P.AudioRecorder', 'H5P.DocumentationTool'];
 
@@ -72,7 +76,7 @@ class json_sanitizer {
      * @return bool
      */
     public static function is_passive(string $library): bool {
-        return in_array($library, self::PASSIVE, true) || in_array($library, self::CONTAINERS, true);
+        return in_array($library, [...self::PASSIVE, ...self::CONTAINERS, ...self::FRAMES], true);
     }
 
     /**

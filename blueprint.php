@@ -27,6 +27,7 @@ require('../../config.php');
 
 use local_icpro\local\navigation;
 use local_icpro\local\pool;
+use local_icpro\local\text;
 use local_icpro\studio\blueprints;
 
 require_login();
@@ -36,7 +37,7 @@ $course = navigation::course_page($courseid, 'blueprint');
 $base = $PAGE->url;
 $context = context_course::instance($course->id);
 $masters = pool::available_items($context, 0);
-$search = trim(optional_param('search', '', PARAM_TEXT));
+$search = text::plain(optional_param('search', '', PARAM_RAW), 255);
 
 if ($action !== '') {
     require_sesskey();

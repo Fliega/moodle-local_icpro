@@ -248,6 +248,17 @@ class rubric_grader {
         if (!$groups) {
             return;
         }
+        foreach ($items as $item) {
+            // Access can depend on one question, and the points of an essay are known only now.
+            if ($item->max && (string) $item->id !== '') {
+                \local_icpro\local\milestones::reached(
+                    $cm->id,
+                    (int) $answer->userid,
+                    (string) $item->id,
+                    $item->raw / $item->max
+                );
+            }
+        }
         $raw = array_sum(array_column($groups, 0));
         $max = array_sum(array_column($groups, 1));
         if ($config->poolmode) {

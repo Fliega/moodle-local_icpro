@@ -117,15 +117,22 @@ export const host = (liveid, back) => {
     let action = 'next';
     let revealed = '';
 
-    const control = async(name, playerid = 0) => {
+    const control = async(name, playerid = 0, byitself = false) => {
+        let done = false;
         next.disabled = true;
         try {
             await call('local_icpro_live_control', {liveid, action: name, playerid});
+            done = true;
             await refresh();
         } catch (error) {
-            Notification.exception(error);
+            if (byitself) {
+                region('problem').hidden = false;
+            } else {
+                Notification.exception(error);
+            }
         }
         next.disabled = false;
+        return done;
     };
 
     const names = async(ranking) => {
@@ -231,10 +238,13 @@ export const host = (liveid, back) => {
         const left = Math.max(0, deadline - Date.now()) / 1000;
         region('left').textContent = String(Math.ceil(left));
         region('bar').style.width = `${Math.min(100, 100 * left / total)}%`;
-        // One request for each question, also when the answer takes a while.
+        // One request for each question, also when the answer takes a while, and another one after a failure.
         if (!left && revealed !== shown) {
-            revealed = shown;
-            control('reveal');
+            const place = shown;
+            revealed = place;
+            control('reveal', 0, true).then((done) => done || setTimeout(() => {
+                revealed = revealed === place ? '' : revealed;
+            }, PAUSE)).catch(Notification.exception);
         }
     }, 200);
 
@@ -290,11 +300,18 @@ export const play = (liveid) => {
             button.setAttribute('aria-pressed', 'false');
             button.append(make('span', 'icpro-live-letter', letter(index)), make('span', '', text));
             button.addEventListener('click', () => {
-                button.setAttribute('aria-pressed', button.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+                if (sent === position) {
+                    return;
+                }
                 if (state.single) {
+                    // After a failed request a choice is still marked. Only the button of this tap counts.
+                    [...region('options').children].forEach((other) => {
+                        other.setAttribute('aria-pressed', other === button ? 'true' : 'false');
+                    });
                     answer();
                     return;
                 }
+                button.setAttribute('aria-pressed', button.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
                 send.hidden = !chosen().length;
             });
             return button;

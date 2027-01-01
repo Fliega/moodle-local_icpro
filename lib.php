@@ -104,26 +104,14 @@ function local_icpro_extend_settings_navigation(settings_navigation $nav, contex
  * @return bool
  */
 function local_icpro_pluginfile($course, $cm, $context, $filearea, $args, $forcedownload, array $options = []) {
-    global $DB, $USER;
     if ($filearea !== \local_icpro\gradebook\rubric_grader::FILEAREA || !$context instanceof context_module) {
         return false;
     }
     require_login($course, false, $cm);
     $itemid = (int) array_shift($args);
-    $row = $DB->get_record('local_icpro_submission', ['id' => $itemid, 'cmid' => $context->instanceid]);
-    if (!$row) {
-        return false;
-    }
     $cminfo = get_fast_modinfo($course)->get_cm($context->instanceid);
-    $own = (int) $row->userid === (int) $USER->id;
-    if (
-        !$own && !(has_capability('local/icpro:grade', $context)
-            && \local_icpro\local\groups::may_see($cminfo, (int) $row->userid))
-    ) {
-        return false;
-    }
-    $file = get_file_storage()->get_file($context->id, 'local_icpro', $filearea, $itemid, '/', (string) end($args));
-    if (!$file || $file->is_directory()) {
+    $file = \local_icpro\gradebook\recordings::find($cminfo, $itemid, (string) end($args));
+    if (!$file) {
         return false;
     }
     send_stored_file($file, 0, 0, $forcedownload, $options);

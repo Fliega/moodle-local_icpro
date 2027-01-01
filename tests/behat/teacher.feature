@@ -100,3 +100,60 @@ Feature: Settings, live rounds and grading
     And I follow "Accessibility"
     And I should see "Finds pictures without a description"
     And the page should meet accessibility standards with "wcag21aa, wcag22aa" extra tests
+
+  Scenario: A learner answers in a live round and sees the place
+    Given I am on the "exam" "local_icpro > Live round" page logged in as teacher
+    And I set the field "Seconds for each question" to "120"
+    And I press "Start a live round"
+    And I log out
+    And I am on the "local_icpro > Join" page logged in as ada
+    And I set the field "Number" to "000 000"
+    And I press "Continue"
+    And I should see "There is no round with this number."
+    And I enter the number of the live round in "exam"
+    And I press "Continue"
+    And I set the field "Name" to "Ada & <b>Ben</b>"
+    And I press "Join"
+    And I should see "You are in. Look at the screen."
+    And I log out
+    And I am on the "exam" "local_icpro > Screen" page logged in as teacher
+    And I should see "Ada & Ben"
+    And I press "Begin"
+    And I should see "Correct one"
+    And I log out
+    And I am on the "local_icpro > Join" page logged in as ada
+    And I enter the number of the live round in "exam"
+    And I press "Continue"
+    When I click on "Correct one" "button"
+    Then I should see "Answer sent."
+    And I log out
+    And I am on the "exam" "local_icpro > Screen" page logged in as teacher
+    And I should see "Ada & Ben"
+    And I press "Next"
+    And I should see "Ada & Ben" in the "[data-part='podium']" "css_element"
+    And I press "End the round"
+    And I should see "Questions for the round: 1"
+
+  Scenario: Activities follow a master in the content bank
+    Given the following "contentbank content" exist:
+      | contextlevel | reference | contenttype     | user    | contentname    | filepath                                   |
+      | Course       | BIO       | contenttype_h5p | admin   | Master A & B   | /h5p/tests/fixtures/multiple-choice-2-6.h5p |
+    And the following "permission overrides" exist:
+      | capability                     | permission | role           | contextlevel | reference |
+      | local/icpro:manageblueprints   | Allow      | editingteacher | Course       | BIO       |
+    And I am on the "Biology A & B" course page logged in as teacher
+    And I navigate to "Interactive Content Pro" in current page administration
+    And I follow "Blueprints"
+    And I set the field "Master" to "Master A & B"
+    And I click on "Biology A & B: Essay: Smurf" "checkbox"
+    When I press "Link and replace content"
+    Then I should see "Update waiting" in the "Master A & B" "table_row"
+    And I run all adhoc tasks
+    And I reload the page
+    And I should not see "Update waiting" in the "Master A & B" "table_row"
+    And I press "Remove link"
+    And I should not see "Remove link"
+    And I am on the "Essay: Smurf" "h5pactivity activity" page
+    And I switch to "h5p-player" class iframe
+    And I switch to "h5p-iframe" class iframe
+    And I should see "Correct one"

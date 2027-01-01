@@ -52,19 +52,20 @@ administration > Plugins > Install plugins*. Updating or removing it while exams
 ## Quality
 
 <details>
-<summary>113 unit tests, and 285 exams of 40 questions handed in, 127 ms at most. Not tried with a real Safe Exam Browser or Safari.</summary>
+<summary>164 unit tests, and 285 exams of 40 questions handed in, 127 ms at most. Not tried with a real Safe Exam Browser or Safari.</summary>
 
 <br>
 
-| What | How much (version 1.0.1, "Full course" from 1.0.0) |
+| What | How much (version 1.0.2; the rows marked * were measured with 1.0.0 or 1.0.1) |
 |---|---|
-| Unit tests | 113 tests with 521 checks, on Moodle 4.5 and 5.3, each with PostgreSQL, MariaDB and MySQL 8.4 |
-| Browser tests | 9 scenarios with 175 steps in Chrome and Firefox, on Moodle 4.5 and 5.3, with accessibility checks (WCAG 2.2 AA) |
-| Full course | 300 learners. 285 exams of 40 questions handed in, 80 ms on average, 127 ms at most |
-| Outages | No network, a server that does not answer, error 503, a lost answer and an ended login: nothing lost, nothing stored twice |
-| Backup | The full course with all attempts, grades and steps, backed up and restored with the same numbers |
+| Unit tests | 164 tests with 864 checks, on Moodle 4.5 and 5.3, each with PostgreSQL and MariaDB |
+| Browser tests | 12 scenarios with 260 steps in Chrome, on Moodle 4.5 and 5.3, with accessibility checks (WCAG 2.2 AA) |
+| JavaScript tests | 64 tests: exam, live round and recordings, also with a server that refuses, hangs or has ended the login |
+| Full course * | 300 learners. 285 exams of 40 questions handed in, 80 ms on average, 127 ms at most |
+| Outages * | No network, a server that does not answer, error 503, a lost answer and an ended login: nothing lost, nothing stored twice |
+| Backup * | The full course with all attempts, grades and steps, backed up and restored with the same numbers |
 
-Not tested: a real Safe Exam Browser, the Moodle app, Safari, and the services of OpenAI and Google. Drafts with AI were tried
+Version 1.0.1 was also tried in Firefox and on MySQL 8.4. Not tested: a real Safe Exam Browser, the Moodle app, Safari, and the services of OpenAI and Google. Drafts with AI were tried
 with a small model on an own computer. The [test plan](docs/TEST_PLAN.md) lets you repeat the tests on your own site.
 
 </details>

@@ -28,6 +28,7 @@ require('../../config.php');
 use local_icpro\local\navigation;
 use local_icpro\local\pool;
 use local_icpro\local\remediation;
+use local_icpro\local\text;
 
 require_login();
 $id = required_param('id', PARAM_INT);
@@ -71,7 +72,7 @@ if ($entry >= 0) {
 $list = [];
 foreach ($rows as $row) {
     $list[] = [
-        'title' => format_string($row->title, true, ['context' => $cm->context, 'escape' => false]),
+        'title' => text::show_title((string) $row->title, $cm->context),
         'part' => $parts[(string) $row->subcontent] ?? get_string('remedy_gone', 'local_icpro'),
         'percent' => (int) round(100 * $row->minscaled),
         'editurl' => (new moodle_url($base, ['entry' => $row->id]))->out(false),

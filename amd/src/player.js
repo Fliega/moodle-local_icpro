@@ -31,10 +31,16 @@ import * as Telemetry from 'local_icpro/telemetry';
 
 const SAVE_LOCAL = 5000;
 const SAVE_SERVER = 30000;
+const UPLOAD = 60000;
+const UPLOAD_AGAIN = 10000;
+const UPLOAD_PATIENCE = 5000;
 const FINISHED = ['answered', 'completed'];
 
 const started = Date.now();
 const states = {};
+const starts = [];
+const recordings = new Map();
+const uploads = new Map();
 const frames = [];
 let config = null;
 let root = null;
@@ -149,17 +155,13 @@ const joinFinish = (index) => {
 };
 
 /**
- * Start one item.
+ * Bring one item to life.
  *
  * @param {number} index
  * @returns {Promise<void>}
  */
-const start = async(index) => {
+const begin = async(index) => {
     const holder = region('items').children[index];
-    if (!holder || holder.dataset.started) {
-        return;
-    }
-    holder.dataset.started = 1;
     const pending = new Pending('local_icpro/player:start');
     window.H5P.init(holder);
     if (await whenReady(index)) {
@@ -180,6 +182,101 @@ const start = async(index) => {
 };
 
 /**
+ * Start one item, once.
+ *
+ * @param {number} index
+ * @returns {Promise<void>} Resolves when the item is ready, also for those who ask later.
+ */
+const start = (index) => {
+    if (!starts[index]) {
+        starts[index] = begin(index);
+    }
+    return starts[index];
+};
+
+/**
+ * Start all items, one after the other.
+ */
+const startAll = async() => {
+    for (let index = 0; index < config.items.length; index++) {
+        await start(index);
+    }
+};
+
+/**
+ * Send one recording.
+ *
+ * @param {Object} entry
+ * @returns {Promise<Object>} Answer of the server, empty without one.
+ */
+const post = async(entry) => {
+    const abort = new AbortController();
+    const clock = setTimeout(() => abort.abort(), UPLOAD);
+    const form = new FormData();
+    form.append('id', config.cmid);
+    form.append('token', config.token);
+    form.append('item', entry.index);
+    form.append('subcontent', entry.id);
+    form.append('sesskey', M.cfg.sesskey);
+    form.append('recording', entry.data, 'recording.wav');
+    try {
+        const response = await fetch(M.cfg.wwwroot + '/local/icpro/upload.php',
+            {method: 'POST', body: form, signal: abort.signal});
+        return await response.json() || {};
+    } catch (error) {
+        // No connection, or the page of a server in trouble instead of an answer: nothing a learner could use.
+        window.console.warn(error);
+        return {};
+    } finally {
+        clearTimeout(clock);
+    }
+};
+
+/**
+ * Send the newest recording of a part. It stays in memory until the server has taken it.
+ *
+ * @param {string} key
+ * @returns {Promise<void>}
+ */
+const deliver = async(key) => {
+    let entry = null;
+    let answer = {};
+    // Somebody may record again while the last one is on its way. The last one to arrive counts, so they go one by one.
+    while (entry !== recordings.get(key)) {
+        entry = recordings.get(key);
+        answer = await post(entry);
+    }
+    if (answer.stored) {
+        recordings.delete(key);
+        showMessage(textOf('recordingsaved'), 'success');
+    } else if (Queue.needsLogin(answer)) {
+        askForLogin();
+        showMessage(textOf('recordinglogin'), 'warning');
+    } else if (answer.error) {
+        // The server has said no. The same recording would be refused again.
+        recordings.delete(key);
+        showMessage(textOf('recordingfailed', answer.error), 'danger');
+    } else {
+        showMessage(textOf('recordingwaits'), 'warning');
+        clearTimeout(entry.timer);
+        entry.timer = setTimeout(() => upload(key), UPLOAD_AGAIN);
+    }
+};
+
+/**
+ * Send a recording, unless that is already happening.
+ *
+ * @param {string} key
+ * @returns {Promise<void>}
+ */
+const upload = (key) => {
+    if (!uploads.has(key) && recordings.has(key) && !finished) {
+        uploads.set(key, deliver(key).finally(() => uploads.delete(key)));
+    }
+    return uploads.get(key);
+};
+
+/**
  * Upload recordings of an Audio Recorder as soon as they are ready.
  *
  * @param {number} index
@@ -189,24 +286,10 @@ const attachRecorders = (index) => {
         return;
     }
     (frames[index].H5P.icpro || []).filter((part) => part.name === 'H5P.AudioRecorder').forEach((part) => {
-        part.instance.recorder.on('wav-delivered', async(event) => {
-            const form = new FormData();
-            form.append('id', config.cmid);
-            form.append('token', config.token);
-            form.append('item', index);
-            form.append('subcontent', part.id);
-            form.append('sesskey', M.cfg.sesskey);
-            form.append('recording', event.data, 'recording.wav');
-            try {
-                const response = await fetch(M.cfg.wwwroot + '/local/icpro/upload.php', {method: 'POST', body: form});
-                const answer = await response.json();
-                if (answer.error) {
-                    throw new Error(answer.error);
-                }
-                showMessage(textOf('recordingsaved'), 'success');
-            } catch (error) {
-                showMessage(textOf('recordingfailed', error.message), 'danger');
-            }
+        part.instance.recorder.on('wav-delivered', (event) => {
+            const key = index + '/' + part.id;
+            recordings.set(key, {index, id: part.id, data: event.data, timer: null});
+            upload(key);
         });
     });
 };
@@ -249,7 +332,7 @@ const saveLocal = async() => {
     const state = collectState();
     if (state !== savedLocal && !older) {
         savedLocal = state;
-        await Queue.keepState(stateId(), state);
+        await Queue.keepState(stateId(), state, config.page);
     }
     return state;
 };
@@ -308,13 +391,25 @@ const repeat = (job, pause) => setTimeout(async() => {
 }, pause);
 
 /**
+ * Whether the state on this device is newer than the one of the server.
+ *
+ * The clocks of the two may differ, so the ages are compared. The page before this one saved to both, first here and then there;
+ * when it was a page of this device, nothing newer can be on the server.
+ *
+ * @param {Object} local
+ * @returns {boolean}
+ */
+const isNewer = (local) => config.stateage === null || (local.page && local.page === config.before)
+    || Date.now() - local.time <= config.stateage * 1000;
+
+/**
  * Take over the state of the last visit: the newer one of this device and of the server.
  */
 const restore = async() => {
     let state = config.state;
     if (config.token) {
         const local = await Queue.readState(stateId());
-        if (local) {
+        if (local && isNewer(local)) {
             state = JSON.parse(local.state);
         }
     }
@@ -407,6 +502,9 @@ const showResult = async(answer) => {
  * Hand in everything at once.
  */
 const handIn = async() => {
+    if (finished) {
+        return;
+    }
     const pending = new Pending('local_icpro/player:handin');
     region('confirm').hidden = true;
     action('submit').disabled = true;
@@ -424,6 +522,19 @@ const handIn = async() => {
  * Ask before handing in, on the page itself: a window of the browser would end the full screen.
  */
 const ask = async() => {
+    if (finished) {
+        return;
+    }
+    const button = action('submit');
+    button.disabled = true;
+    // An item that has not started yet cannot tell its restored answers.
+    await startAll();
+    // One more try for recordings that are not on the server yet.
+    await Promise.race([
+        Promise.all(Array.from(recordings.keys()).map(upload)),
+        new Promise((resolve) => setTimeout(resolve, UPLOAD_PATIENCE)),
+    ]);
+    button.disabled = false;
     const open = config.items.reduce((sum, cid, index) => {
         const list = statementsOf(index).filter((statement) => statement.result);
         const parts = list.length > 1 ? list.slice(1) : list;
@@ -431,7 +542,8 @@ const ask = async() => {
         const empty = parts.filter((part) => !String(part.result.response || '').replaceAll('[,]', '').trim());
         return sum + (parts.length ? empty.length : 1);
     }, 0);
-    region('confirm-text').textContent = textOf(open ? 'handin_open' : 'handin_sure', open);
+    region('confirm-text').textContent = (recordings.size ? textOf('handin_recording') + ' ' : '')
+        + textOf(open ? 'handin_open' : 'handin_sure', open);
     region('confirm').hidden = false;
     action('submit').hidden = true;
     action('confirm').focus();
@@ -626,6 +738,7 @@ const listenToNetwork = () => {
         if (config.mode === 'activity') {
             Telemetry.add('offlinesync', {duration: lost ? Math.round((Date.now() - lost) / 1000) : 0});
         }
+        recordings.forEach((entry, key) => upload(key));
         await Queue.flush(config.userid);
         if (config.mode === 'activity') {
             saveServer();
@@ -671,7 +784,5 @@ export const init = async() => {
         window.addEventListener('pagehide', () => config.offline && !finished && saveLocal());
     }
     // The other items follow one by one, so that a loss of the network later does no harm.
-    for (let index = 1; index < config.items.length; index++) {
-        await start(index);
-    }
+    await startAll();
 };

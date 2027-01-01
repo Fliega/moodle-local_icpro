@@ -95,27 +95,29 @@ class spaced_rep {
         if ($done >= self::DAILY) {
             return [];
         }
-        $rows = $DB->get_records_select(
+        // Cards of a finished course wait for ever, so they are left out before the list is cut.
+        $where = 'userid = ? AND nextreview <= ?';
+        $activities = $DB->get_records_sql_menu(
+            'SELECT cmid, MAX(courseid) FROM {' . self::TABLE . "} WHERE $where GROUP BY cmid",
+            [$userid, time()]
+        );
+        $open = array_filter(
+            array_keys($activities),
+            fn($cmid) => self::may_show((int) $activities[$cmid], (int) $cmid, $userid)
+        );
+        if (!$open) {
+            return [];
+        }
+        [$insql, $params] = $DB->get_in_or_equal($open);
+        return array_values($DB->get_records_select(
             self::TABLE,
-            'userid = ? AND nextreview <= ?',
-            [$userid, time()],
+            "$where AND cmid $insql",
+            array_merge([$userid, time()], $params),
             'nextreview, id',
             '*',
             0,
-            10 * self::DAILY
-        );
-        $cards = [];
-        $open = [];
-        foreach ($rows as $row) {
-            $open[$row->cmid] ??= self::may_show((int) $row->courseid, (int) $row->cmid, $userid);
-            if ($open[$row->cmid]) {
-                $cards[] = $row;
-            }
-            if (count($cards) >= self::DAILY - $done) {
-                break;
-            }
-        }
-        return $cards;
+            self::DAILY - $done
+        ));
     }
 
     /**

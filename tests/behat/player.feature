@@ -58,6 +58,34 @@ Feature: Exams and practice with H5P
       | -1-        | -4-    |
       | Ada O'Neil | 100.00 |
 
+  Scenario: An answer is still there after the page was closed
+    Given the following "local_icpro > settings" exist:
+      | activity | shield | offline |
+      | exam     | 1      | 1       |
+    And I am on the "Exam: Cells" "h5pactivity activity" page logged in as ada
+    And I switch to "h5p-player" class iframe
+    And I switch to "h5p-iframe" class iframe
+    And I click on "Wrong one" "text" in the ".h5p-question-content" "css_element"
+    And I switch to the main frame
+    And I switch to "h5p-player" class iframe
+    And I should see "Answers saved"
+    And I press "Hand in"
+    And I press "Go back"
+    And I switch to the main frame
+    # Answers go to the server every few seconds.
+    And I wait "20" seconds
+    When I log out
+    And I am on the "Exam: Cells" "h5pactivity activity" page logged in as ada
+    And I switch to "h5p-player" class iframe
+    And I switch to "h5p-iframe" class iframe
+    Then ".h5p-answer[aria-checked='true']" "css_element" should exist
+    And I should see "Wrong one" in the ".h5p-answer[aria-checked='true']" "css_element"
+    And I switch to the main frame
+    And I switch to "h5p-player" class iframe
+    And I press "Hand in"
+    And I press "Yes, hand in"
+    And I should see "0 of 1 points"
+
   Scenario: Without a protected exam the content behaves as before and helps after a mistake
     Given the following "local_icpro > settings" exist:
       | activity | remediate |
@@ -67,10 +95,10 @@ Feature: Exams and practice with H5P
     And I follow "Help after mistakes"
     And I follow "Add material"
     And I set the following fields to these values:
-      | Title | Cells once more                 |
+      | Title | Cells: p<0.05 & more            |
       | Text  | A cell has p<0.05 of its water. |
     And I press "Save changes"
-    And I should see "Cells once more"
+    And I should see "Cells: p<0.05 & more"
     When I am on the "Exam: Cells" "h5pactivity activity" page logged in as ada
     And I switch to "h5p-player" class iframe
     And I should not see "Hand in"
@@ -79,11 +107,12 @@ Feature: Exams and practice with H5P
     And I click on "Check" "button" in the ".h5p-question-buttons" "css_element"
     And I switch to the main frame
     And I switch to "h5p-player" class iframe
-    Then I should see "A cell has p<0.05 of its water."
+    Then I should see "Cells: p<0.05 & more"
+    And I should see "A cell has p<0.05 of its water."
     And I wait until "Continue" "button" exists
     And I wait "6" seconds
     And I press "Continue"
-    And I should not see "Cells once more"
+    And I should not see "Cells: p<0.05 & more"
 
   @_switch_iframe
   Scenario: A question inside of a page gives a grade

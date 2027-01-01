@@ -113,6 +113,9 @@ class activity_player extends base_player {
         $single = config::single_submission($config);
         $lockdown = $teacher ? 0 : $config->lockdown;
         $state = json_decode((string) $session->clientstate);
+        // The player compares these with what is on the device, to go on with the newer work.
+        $before = (string) $session->pageid;
+        $age = is_object($state) ? max(0, time() - (int) $session->timemodified) : null;
         $data = [
             'items' => $items,
             'several' => count($items) > 1,
@@ -132,6 +135,8 @@ class activity_player extends base_player {
             'token' => $session->token,
             'items' => array_column($items, 'cid'),
             'state' => is_object($state) ? $state : new \stdClass(),
+            'stateage' => $age,
+            'before' => $before,
             'single' => $single,
             'offline' => (bool) ($config->offline || $config->shield),
             'telemetry' => (bool) $config->telemetry,

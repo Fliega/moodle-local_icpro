@@ -57,7 +57,7 @@ Under *Site administration > Plugins > Local plugins > Interactive Content Pro*:
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| Active | On | Off: H5P works as in plain Moodle. Protected activities then send their right answers to the browser again |
+| Active | On | Off: H5P works as in plain Moodle. Activities with *Keep answers on the server* stay protected |
 | Daily questions | On | Missed questions on the Dashboard |
 | Keep recorded steps | 365 days | After this time, heatmap data, the integrity log and live rounds are deleted |
 | Use everywhere, Main colour, Additional CSS | Off, empty | Colours of your school for H5P |
